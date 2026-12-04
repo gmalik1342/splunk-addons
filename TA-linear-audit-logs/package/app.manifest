@@ -1,0 +1,64 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Audit Logs Add-on for Linear",
+        "id": {
+            "group": null,
+            "name": "TA-linear-audit-logs",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Collects the Linear workspace audit log (sign-ins, members and roles, teams, API keys, OAuth apps, webhooks, integrations and security settings) from the Linear GraphQL API, with CIM Authentication and Change mappings.",
+        "classification": {
+            "intendedAudience": "IT Professionals",
+            "categories": [
+                "Security, Fraud & Compliance"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": {
+            "Authentication": ">=4.0.0",
+            "Change": ">=4.0.0"
+        },
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads",
+        "_forwarders"
+    ]
+}

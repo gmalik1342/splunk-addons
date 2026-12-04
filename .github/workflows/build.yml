@@ -23,6 +23,7 @@ jobs:
           - TA-cursor-audit-logs
           - TA-langsmith-audit-logs
           - TA-zscaler-deception-cim
+          - TA-linear-audit-logs
     defaults:
       run:
         working-directory: ${{ matrix.addon }}
