@@ -1,0 +1,86 @@
+<form version="1.1" theme="light">
+  <label>Find Opportunities</label>
+  <description>Runs every reduction rule on a sample of one sourcetype and shows where its bytes go. Nothing is changed: this only reads events.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="idx">
+      <label>Index</label>
+      <default>main</default>
+    </input>
+    <input type="text" token="st">
+      <label>Sourcetype</label>
+    </input>
+    <input type="dropdown" token="sample">
+      <label>Sample size</label>
+      <choice value="1000">1,000 events</choice>
+      <choice value="10000">10,000 events</choice>
+      <choice value="50000">50,000 events</choice>
+      <default>10000</default>
+    </input>
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Savings per rule on this sample</title>
+      <description>Bytes each rule would remove if it ran at index time, counting only events in the rule's format. "lossless" rules keep the data identical; "review" rules change field presence (see How to Apply). Click a rule to preview it.</description>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | `vrt_rule_savings` | eval licensed_gb_per_day=[search `vrt_license_usage` st=$st|s$ earliest=-7d@d latest=@d | stats sum(b) AS b | eval search=coalesce(round(b/7/1073741824, 3), 0) | fields search] | eval projected_gb_per_day=round(licensed_gb_per_day*saved_pct/100, 3) | where saved_bytes&gt;0 | table rule_id title safety formats saved_pct projected_gb_per_day licensed_gb_per_day saved_bytes</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">vrt_rule_preview?form.idx=$idx$&amp;form.st=$st$&amp;form.rule=$row.rule_id$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Event formats and whitespace</title>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | `vrt_event_format` | `vrt_event_bytes` | stats count AS events sum(vrt_bytes) AS bytes sum(vrt_ws_bytes) AS whitespace_bytes avg(vrt_bytes) AS avg_event_bytes BY vrt_format | eval whitespace_pct=round(100*whitespace_bytes/bytes, 1), avg_event_bytes=round(avg_event_bytes, 0) | rename vrt_format AS format | table format events avg_event_bytes whitespace_pct bytes</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Largest event patterns by bytes (punct)</title>
+      <description>Events with the same punctuation pattern usually share their fixed text. The patterns that take the most bytes are where boilerplate is worth removing.</description>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | eval vrt_bytes=len(_raw) | stats count sum(vrt_bytes) AS bytes avg(vrt_bytes) AS avg_bytes first(_raw) AS example BY punct | eventstats sum(bytes) AS total | eval share_pct=round(100*bytes/total, 1), avg_bytes=round(avg_bytes, 0), example=substr(example, 1, 400) | sort - bytes | head 25 | table share_pct count avg_bytes punct example</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Similar events grouped (cluster)</title>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | cluster showcount=true t=0.8 labelonly=false | eval example=substr(_raw, 1, 400) | sort - cluster_count | head 20 | table cluster_count example</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</form>

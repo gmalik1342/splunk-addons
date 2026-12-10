@@ -1,0 +1,59 @@
+<dashboard version="1.1" theme="light">
+  <label>How to Apply</label>
+  <description>How the toolkit works, how to apply a rule safely, and what each rule changes.</description>
+  <row>
+    <panel>
+      <html>
+        <h2>How it works</h2>
+        <p>This app never changes your data. It reads samples of your events, runs each reduction rule on them in the search, and shows what each rule would save and whether the data stays the same. You then apply the rules you choose as ordinary Splunk index-time settings in your own app. There is no agent, no external service and no search-time decoding: searches, alerts, data models and Enterprise Security keep working unchanged.</p>
+        <p>Licence usage is measured on each event's raw text after index-time <code>SEDCMD</code> changes, so removing formatting and boilerplate reduces licensed volume and storage. It has little effect on workload (SVC) licensing, which is driven mainly by search, but it adds no search cost either.</p>
+
+        <h2>Steps</h2>
+        <ol>
+          <li><b>Volume Overview</b>: find the sourcetypes that use the most licence.</li>
+          <li><b>Find Opportunities</b>: run every rule on a sample of one sourcetype and see the saving per rule.</li>
+          <li><b>Preview a Rule</b>: check the structure and field parity on your own events, and copy the configuration.</li>
+          <li>Apply the configuration (below), then compare licence usage and run your important searches again.</li>
+        </ol>
+
+        <h2>Applying a rule</h2>
+        <p><b>Splunk Enterprise:</b> add the <code>props.conf</code> stanza from Preview a Rule to an app of your own (in its <code>local</code> or <code>default</code> folder) on the instances that first parse the data: heavy forwarders, or the indexers if universal forwarders send to them directly. Restart or reload those instances. Only new events are affected.</p>
+        <p><b>Splunk Cloud Platform:</b> put the same <code>props.conf</code> stanza in a small private app and install it; or create an Ingest Actions ruleset for the sourcetype with a mask (regular expression replace) rule using the rule's regex and replacement, and check the result in the Ingest Actions preview.</p>
+        <p><b>Existing masks:</b> if you already mask sensitive values with <code>SEDCMD</code> or Ingest Actions, check in Preview a Rule that your mask expressions still match the reduced text. Removing line breaks or members can change what a mask pattern matches.</p>
+        <p><b>Undo:</b> remove the stanza. Events indexed while the rule was active keep the reduced form.</p>
+
+        <h2>Rule safety</h2>
+        <ul>
+          <li><b>lossless</b>: the parsed data is identical: same fields and the same values. Only formatting or a constant string is removed.</li>
+          <li><b>review</b>: removes members or characters that some searches may rely on, for example a field that was present with the value null becomes absent. Use the field parity panel and check your searches before applying.</li>
+        </ul>
+
+        <h2>Rules</h2>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <table>
+        <search>
+          <query>| inputlookup vrt_rules | table title safety formats description caveats sedcmd</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">20</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h2>Check before applying</h2>
+        <ul>
+          <li>Run Preview a Rule on a sample that covers all the event types of the sourcetype.</li>
+          <li>A JSON rule must only be used on sourcetypes whose events are a single JSON document.</li>
+          <li>For Windows events, the Windows add-on's own options (XML rendering, and suppressing the descriptive message text in classic format) may already give larger savings; use them first.</li>
+          <li>After applying, compare <code>license_usage.log</code> for the sourcetype and re-run the searches, alerts and data model checks that depend on it.</li>
+        </ul>
+      </html>
+    </panel>
+  </row>
+</dashboard>

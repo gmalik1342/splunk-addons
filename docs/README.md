@@ -17,6 +17,7 @@ Documentation for Gaurav Malik's Splunk technology add-ons (TAs). Source code, b
 | [Audit Logs Add-on for LangSmith](LangSmith-Audit-Logs.md) | 1.0.0 | LangSmith audit logs (OCSF API Activity, Enterprise) | `langsmith:audit` | 9.0+ |
 | [CIM Add-on for Zscaler Deception](Zscaler-Deception-CIM.md) | 1.0.0 | Zscaler Deception decoy events and audit logs sent by HEC or syslog (parsing + CIM) | `zscaler:deception:events`, `zscaler:deception:audit` | 9.0+ |
 | [Audit Logs Add-on for Linear](Linear-Audit-Logs.md) | 1.0.0 | Linear workspace audit log from the GraphQL API (Enterprise) | `linear:audit` | 9.0+ |
+| [Ingest Volume Reduction Toolkit](Ingest-Volume-Reduction-Toolkit.md) | 1.0.0 | App: licence volume analysis and lossless reduction rules with previews and parity checks | n/a | 9.0+ |
 
 All add-ons support Splunk Cloud Platform.
 

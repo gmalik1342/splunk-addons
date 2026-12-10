@@ -1,0 +1,98 @@
+<form version="1.1" theme="light">
+  <label>Preview a Rule</label>
+  <description>Applies one rule to a sample, exactly as it would run at index time, and checks that the data is unchanged. Nothing is written: this only reads events.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="idx">
+      <label>Index</label>
+      <default>main</default>
+    </input>
+    <input type="text" token="st">
+      <label>Sourcetype</label>
+    </input>
+    <input type="dropdown" token="rule">
+      <label>Rule</label>
+      <fieldForLabel>label</fieldForLabel>
+      <fieldForValue>rule_id</fieldForValue>
+      <search>
+        <query>| inputlookup vrt_rules | eval label=title." (".safety.")" | table rule_id label</query>
+      </search>
+    </input>
+    <input type="dropdown" token="sample">
+      <label>Sample size</label>
+      <choice value="1000">1,000 events</choice>
+      <choice value="10000">10,000 events</choice>
+      <default>1000</default>
+    </input>
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Savings on this sample</title>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | eval vrt_red=_raw | `vrt_apply_$rule$(vrt_red)` | eval b0=len(_raw), b1=len(vrt_red) | stats count AS events sum(eval(if(b1&lt;b0, 1, 0))) AS events_changed sum(b0) AS bytes_before sum(b1) AS bytes_after | eval saved_pct=round(100*(bytes_before-bytes_after)/bytes_before, 2) | eval licensed_gb_per_day=[search `vrt_license_usage` st=$st|s$ earliest=-7d@d latest=@d | stats sum(b) AS b | eval search=coalesce(round(b/7/1073741824, 3), 0) | fields search] | eval projected_gb_per_day=round(licensed_gb_per_day*saved_pct/100, 3) | table events events_changed bytes_before bytes_after saved_pct licensed_gb_per_day projected_gb_per_day</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Structure check</title>
+      <description>JSON events must stay valid JSON, and XML events must keep the same number of tags. Any count that drops after the rule is a problem.</description>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | eval vrt_red=_raw | `vrt_apply_$rule$(vrt_red)` | eval json_before=if(json_valid(_raw), 1, 0), json_after=if(json_valid(vrt_red), 1, 0), tags_before=mvcount(split(_raw, "&lt;"))-1, tags_after=mvcount(split(vrt_red, "&lt;"))-1 | stats sum(json_before) AS valid_json_before sum(json_after) AS valid_json_after sum(tags_before) AS xml_tags_before sum(tags_after) AS xml_tags_after | eval result=if(valid_json_after&lt;valid_json_before OR xml_tags_after!=xml_tags_before, "CHECK: structure changed", "OK")</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Field parity (JSON and XML)</title>
+      <description>Extracts every field with spath from the original and the reduced events and lists the fields whose counts differ. "lossless" rules should show no rows. "review" rules show the fields they remove.</description>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | table _raw | spath | fields - _raw | fieldsummary | eval side="original" | fields field side count | append [search index=$idx|s$ sourcetype=$st|s$ earliest=$time.earliest$ latest=$time.latest$ | head $sample$ | eval vrt_red=_raw | `vrt_apply_$rule$(vrt_red)` | eval _raw=vrt_red | table _raw | spath | fields - _raw | fieldsummary | eval side="reduced" | fields field side count] | stats sum(eval(if(side="original", count, 0))) AS original_count sum(eval(if(side="reduced", count, 0))) AS reduced_count BY field | where original_count!=reduced_count | eval difference=reduced_count-original_count | sort difference</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Before and after</title>
+      <table>
+        <search>
+          <query>index=$idx|s$ sourcetype=$st|s$ | head $sample$ | eval vrt_red=_raw | `vrt_apply_$rule$(vrt_red)` | where len(vrt_red)&lt;len(_raw) | head 5 | eval before=substr(_raw, 1, 1500), after=substr(vrt_red, 1, 1500), saved_bytes=len(_raw)-len(vrt_red) | table saved_bytes before after</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Configuration to apply</title>
+      <description>Add this to props.conf where the data is first parsed (heavy forwarder or indexers), in your own app's local folder. On Splunk Cloud, add it to a private app, or use the regex in an Ingest Actions rule. See How to Apply.</description>
+      <table>
+        <search>
+          <query>| inputlookup vrt_rules where rule_id=$rule|s$ | eval props_conf="[".$st|s$."]".urldecode("%0A")."SEDCMD-vrt_".rule_id." = ".sedcmd | table props_conf safety regex replacement caveats</query>
+        </search>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</form>

@@ -24,6 +24,7 @@ jobs:
           - TA-langsmith-audit-logs
           - TA-zscaler-deception-cim
           - TA-linear-audit-logs
+          - ingest_volume_reduction
     defaults:
       run:
         working-directory: ${{ matrix.addon }}

@@ -17,6 +17,7 @@ project with its own tests and `build.sh`.
 | Audit Logs Add-on for LangSmith | [`TA-langsmith-audit-logs`](TA-langsmith-audit-logs) | 1.0.0 | LangSmith audit logs (OCSF API Activity, Enterprise) | `langsmith:audit` |
 | CIM Add-on for Zscaler Deception | [`TA-zscaler-deception-cim`](TA-zscaler-deception-cim) | 1.0.0 | Zscaler Deception decoy events and audit logs sent by HEC or syslog (parsing + CIM; no collector) | `zscaler:deception:events`, `zscaler:deception:audit` |
 | Audit Logs Add-on for Linear | [`TA-linear-audit-logs`](TA-linear-audit-logs) | 1.0.0 | Linear workspace audit log from the GraphQL API (Enterprise) | `linear:audit` |
+| Ingest Volume Reduction Toolkit | [`ingest_volume_reduction`](ingest_volume_reduction) | 1.0.0 | App: finds licensed volume by sourcetype and previews lossless reductions with field-parity checks and SEDCMD output (no agent) | n/a |
 
 ## Documentation
 
