@@ -26,6 +26,7 @@ jobs:
           - TA-linear-audit-logs
           - ingest_volume_reduction
           - search_efficiency_advisor
+          - secrets_hygiene_scanner
     defaults:
       run:
         working-directory: ${{ matrix.addon }}

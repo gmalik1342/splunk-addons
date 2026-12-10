@@ -1,0 +1,35 @@
+<form version="1.1" theme="light">
+  <label>Search History</label>
+  <description>Secrets that people typed into searches (pass=, tokens, keys in curl or rest calls). The search text stays in the _audit index for its whole retention, readable by everyone who can search _audit. Values are masked and the search is shown redacted.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Searches containing secrets</title>
+      <table>
+        <search>
+          <query>`shs_audit_searches` | eval search=replace(trim(search), "^'|'\z", "") | stats count AS runs min(_time) AS first_seen max(_time) AS last_seen values(user) AS users BY search | `shs_detect(search)` | where isnotnull(shs_findings) | eval redacted_search=search | `shs_redact(redacted_search)` | fields - search | eval pattern_id=shs_findings | mvexpand pattern_id | eval location="search_history users=".mvjoin(users, ","), masked=mvmap(shs_masked, if(match(shs_masked, "^".pattern_id.":"), shs_masked, null())) | `shs_apply_exceptions` | lookup shs_patterns pattern_id OUTPUT title confidence fix | eval first_seen=strftime(first_seen, "%Y-%m-%d %H:%M"), last_seen=strftime(last_seen, "%Y-%m-%d %H:%M"), redacted_search=substr(redacted_search, 1, 600) | eval rank=if(confidence=="high", 1, 2) | sort rank - last_seen | table confidence title users runs first_seen last_seen masked redacted_search fix</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>What to do:</b> change the exposed credential first (it is readable in _audit until the data ages out), tell the user about the credential store (for example the <code>splunkpasswdname</code> option of commands that support it, or tokens), and check which roles can search the _audit index.</p>
+      </html>
+    </panel>
+  </row>
+</form>

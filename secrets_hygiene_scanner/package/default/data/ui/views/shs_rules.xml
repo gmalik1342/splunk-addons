@@ -1,0 +1,32 @@
+<dashboard version="1.1" theme="light">
+  <label>Patterns and Exceptions</label>
+  <description>What the scanner looks for, and how to suppress known false positives.</description>
+  <row>
+    <panel>
+      <table>
+        <search>
+          <query>| inputlookup shs_patterns | eval scan=if(prefilter_cost=="narrow", "fast and deep", "deep only"), rank=if(confidence=="high", 1, 2) | sort rank title | table confidence title scan fix pattern_id</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">20</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h3>Masking</h3>
+        <p>Findings never show a secret: each match is shown as its first four characters and its length, and search text is shown with every match replaced by <code>[REDACTED:&lt;pattern&gt;]</code>. Raw events are never displayed.</p>
+        <h3>Exceptions</h3>
+        <p>Add rows to the <code>shs_exceptions.csv</code> lookup (for example with a lookup editor app, or by uploading a replacement file) with three columns: <code>pattern_id</code>, <code>location</code> and <code>reason</code>. Both <code>pattern_id</code> and <code>location</code> accept <code>*</code> wildcards. Location formats:</p>
+        <ul>
+          <li>Index scan: <code>index=&lt;index&gt; sourcetype=&lt;sourcetype&gt; host=&lt;host&gt;</code></li>
+          <li>Search history: <code>search_history users=&lt;user,user&gt;</code></li>
+          <li>Knowledge objects: <code>&lt;object type&gt; app=&lt;app&gt; name=&lt;object&gt;</code></li>
+          <li>Lookups: <code>lookup name=&lt;lookup&gt;</code></li>
+        </ul>
+        <p>Example: <code>password_assignment,index=test* sourcetype=* host=*,Test data with dummy passwords</code></p>
+      </html>
+    </panel>
+  </row>
+</dashboard>

@@ -1,0 +1,11 @@
+<nav search_view="search" color="#7A2E3A">
+  <view name="shs_overview" default="true" />
+  <view name="shs_search_history" />
+  <view name="shs_knowledge_objects" />
+  <view name="shs_lookups" />
+  <view name="shs_access" />
+  <view name="shs_index_scan" />
+  <view name="shs_monitoring" />
+  <view name="shs_rules" />
+  <view name="search" />
+</nav>

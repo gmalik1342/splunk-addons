@@ -1,0 +1,66 @@
+<form version="1.1" theme="light">
+  <label>Overview</label>
+  <description>Secrets exposed inside Splunk itself, at a glance. Open each page for details; every value is masked.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Search history range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Searches with secrets</title>
+      <single>
+        <search>
+          <query>`shs_audit_searches` | eval search=replace(trim(search), "^'|'\z", "") | dedup search | `shs_detect(search)` | where isnotnull(shs_findings) | stats count</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+        <drilldown>
+          <link target="_blank">shs_search_history</link>
+        </drilldown>
+      </single>
+    </panel>
+    <panel>
+      <title>Knowledge objects with secrets</title>
+      <single>
+        <search>
+          <query>| rest /servicesNS/-/-/saved/searches splunk_server=local count=0 | eval _shs_text=coalesce(search, "") | foreach action.* [eval _shs_text=_shs_text." &lt;&lt;FIELD&gt;&gt;=".'&lt;&lt;FIELD&gt;&gt;'] | fields title eai:acl.app _shs_text | append [| rest /servicesNS/-/-/admin/macros splunk_server=local count=0 | eval _shs_text=coalesce(definition, "") | fields title eai:acl.app _shs_text] | append [| rest /servicesNS/-/-/data/ui/views splunk_server=local count=0 | eval _shs_text=coalesce('eai:data', "") | fields title eai:acl.app _shs_text] | `shs_detect(_shs_text)` | where isnotnull(shs_findings) | stats count</query>
+        </search>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+        <drilldown>
+          <link target="_blank">shs_knowledge_objects</link>
+        </drilldown>
+      </single>
+    </panel>
+    <panel>
+      <title>Non-admin roles that can read stored secrets</title>
+      <single>
+        <search>
+          <query>| rest /services/authorization/roles splunk_server=local count=0 | eval caps=mvappend(capabilities, imported_capabilities) | where isnotnull(mvfind(caps, "^(list_storage_passwords|admin_all_objects)\z")) AND NOT title IN ("admin", "sc_admin", "splunk-system-role") | stats count</query>
+        </search>
+        <option name="rangeColors">["0x53a051","0xf8be34"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+        <drilldown>
+          <link target="_blank">shs_access</link>
+        </drilldown>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Indexed data:</b> use <b>Index Scan</b> for an on-demand scan of chosen indexes, and <b>Monitoring</b> for the optional scheduled scans. <b>Lookups</b> checks one CSV file or KV Store collection at a time.</p>
+      </html>
+    </panel>
+  </row>
+</form>

@@ -1,0 +1,18 @@
+<form version="1.1" theme="light">
+  <label>Knowledge Objects</label>
+  <description>Secrets written into saved searches and alerts (including alert action settings such as webhook URLs and email settings), macros and dashboards on this search head. Values are masked.</description>
+  <fieldset submitButton="false" autoRun="true"></fieldset>
+  <row>
+    <panel>
+      <title>Objects containing secrets</title>
+      <table>
+        <search>
+          <query>| rest /servicesNS/-/-/saved/searches splunk_server=local count=0 | eval _shs_text=coalesce(search, "") | foreach action.* [eval _shs_text=_shs_text." &lt;&lt;FIELD&gt;&gt;=".'&lt;&lt;FIELD&gt;&gt;'] | eval object_type=if(is_scheduled==1, "scheduled search or alert", "saved search") | fields title eai:acl.app eai:acl.owner eai:acl.sharing object_type _shs_text | append [| rest /servicesNS/-/-/admin/macros splunk_server=local count=0 | eval _shs_text=coalesce(definition, ""), object_type="macro" | fields title eai:acl.app eai:acl.owner eai:acl.sharing object_type _shs_text] | append [| rest /servicesNS/-/-/data/ui/views splunk_server=local count=0 | eval _shs_text=coalesce('eai:data', ""), object_type="dashboard" | fields title eai:acl.app eai:acl.owner eai:acl.sharing object_type _shs_text] | `shs_detect(_shs_text)` | fields - _shs_text | where isnotnull(shs_findings) | rename eai:acl.app AS app, eai:acl.owner AS owner, eai:acl.sharing AS sharing, title AS object | eval pattern_id=shs_findings | mvexpand pattern_id | eval location=object_type." app=".app." name=".object, masked=mvmap(shs_masked, if(match(shs_masked, "^".pattern_id.":"), shs_masked, null())) | `shs_apply_exceptions` | lookup shs_patterns pattern_id OUTPUT title confidence fix | dedup object_type app object pattern_id | eval rank=if(confidence=="high", 1, 2) | sort rank object_type app object | table confidence title object_type app object owner sharing masked fix</query>
+        </search>
+        <option name="count">20</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

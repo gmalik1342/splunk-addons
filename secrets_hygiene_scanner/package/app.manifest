@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Secrets Hygiene Scanner",
+        "id": {
+            "group": null,
+            "name": "secrets_hygiene_scanner",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Finds credentials exposed in Splunk: secrets typed into searches, written into saved searches, alert actions, macros, dashboards and lookups, roles that can read every stored secret, and credentials logged by accident in your indexes. Every finding is masked.",
+        "classification": {
+            "intendedAudience": "Security",
+            "categories": [
+                "Security, Fraud & Compliance",
+                "Utilities"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": null,
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads"
+    ]
+}

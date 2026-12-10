@@ -1,0 +1,42 @@
+<form version="1.1" theme="light">
+  <label>Lookups</label>
+  <description>Check one lookup (CSV file or KV Store collection) for columns that look like credentials and for secrets in its values. Values are masked.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="dropdown" token="lk">
+      <label>Lookup</label>
+      <fieldForLabel>label</fieldForLabel>
+      <fieldForValue>name</fieldForValue>
+      <search>
+        <query>| rest /servicesNS/-/-/data/lookup-table-files splunk_server=local count=0 | eval name=title, label=title." (CSV, ".'eai:acl.app'.")" | fields name label | append [| rest /servicesNS/-/-/data/transforms/lookups splunk_server=local count=0 | where type=="kvstore" | eval name=title, label=title." (KV Store, ".'eai:acl.app'.")" | fields name label] | dedup name | sort name</query>
+      </search>
+    </input>
+    <input type="dropdown" token="max_rows">
+      <label>Rows to check</label>
+      <choice value="10000">10,000</choice>
+      <choice value="100000">100,000</choice>
+      <default>10000</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Columns whose names suggest credentials</title>
+      <table>
+        <search>
+          <query>| inputlookup $lk|s$ | head 1 | transpose 0 | rename column AS column_name | where match(column_name, "(?i)pass|pwd|secret|token|api_?key|private|credential|auth") | eval note="Check whether this column holds real credentials" | table column_name note</query>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Secrets found in values</title>
+      <table>
+        <search>
+          <query>| inputlookup $lk|s$ | head $max_rows$ | eval _shs_text="" | foreach * [eval _shs_text=_shs_text." &lt;&lt;FIELD&gt;&gt;=".'&lt;&lt;FIELD&gt;&gt;'] | `shs_detect(_shs_text)` | fields - _shs_text | where isnotnull(shs_findings) | eval pattern_id=shs_findings | mvexpand pattern_id | eval location="lookup name=".$lk|s$, masked=mvmap(shs_masked, if(match(shs_masked, "^".pattern_id.":"), shs_masked, null())) | `shs_apply_exceptions` | stats count AS rows values(masked) AS examples BY pattern_id | lookup shs_patterns pattern_id OUTPUT title confidence fix | eval examples=mvindex(examples, 0, 9) | table confidence title rows examples fix</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

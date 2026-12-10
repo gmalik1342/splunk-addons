@@ -1,0 +1,121 @@
+{
+  "_comment": [
+    "Single source of truth for secret patterns. tools/generate.py builds the shs_patterns lookup",
+    "and the shs_detect(1), shs_redact(1) and shs_prefilter macros from this file.",
+    "regex: PCRE that also runs in Python; no raw double quote (\\x22), backtick (\\x60) or dollar",
+    "sign (\\x24); only non-capturing groups (the generator wraps each regex in a named group).",
+    "prefilter: SPL terms that every match contains, so index scans can use the index first.",
+    "Every pattern has positive and negative samples in tests/test_patterns.py.",
+    "prefilter_cost: narrow patterns are in shs_prefilter_narrow (fast scan); broad ones only in shs_prefilter (deep scan)."
+  ],
+  "patterns": [
+    {
+      "pattern_id": "private_key",
+      "title": "Private key block",
+      "confidence": "high",
+      "regex": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----",
+      "prefilter": "\"PRIVATE KEY\"",
+      "fix": "Revoke and replace the key pair. Store keys in a secrets manager or Splunk's credential store, never in events, searches or lookups.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "aws_access_key",
+      "title": "AWS access key ID",
+      "confidence": "high",
+      "regex": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b",
+      "prefilter": "AKIA* OR ASIA*",
+      "fix": "Deactivate the key in AWS IAM, check CloudTrail for its use, and issue a new key stored in a secrets manager.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "github_token",
+      "title": "GitHub token",
+      "confidence": "high",
+      "regex": "\\bgh[pousr]_[A-Za-z0-9]{36,}\\b",
+      "prefilter": "ghp_* OR gho_* OR ghu_* OR ghs_* OR ghr_*",
+      "fix": "Revoke the token in GitHub settings and create a new one with the smallest scope needed.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "slack_token",
+      "title": "Slack token",
+      "confidence": "high",
+      "regex": "\\bxox[abposr]-[A-Za-z0-9-]{10,}",
+      "prefilter": "xox*",
+      "fix": "Revoke the token in the Slack app settings and rotate it.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "slack_webhook",
+      "title": "Slack incoming webhook URL",
+      "confidence": "high",
+      "regex": "hooks\\.slack\\.com\\/services\\/T[A-Za-z0-9]+\\/B[A-Za-z0-9]+\\/[A-Za-z0-9]{16,}",
+      "prefilter": "hooks.slack.com",
+      "fix": "Regenerate the webhook in Slack. Anyone with the URL can post to the channel.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "google_api_key",
+      "title": "Google API key",
+      "confidence": "high",
+      "regex": "\\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])",
+      "prefilter": "AIza*",
+      "fix": "Delete or restrict the key in Google Cloud console and create a new restricted key.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "stripe_live_key",
+      "title": "Stripe live secret key",
+      "confidence": "high",
+      "regex": "\\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\\b",
+      "prefilter": "sk_live_* OR rk_live_*",
+      "fix": "Roll the key in the Stripe dashboard.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "azure_storage_key",
+      "title": "Azure storage account key",
+      "confidence": "high",
+      "regex": "AccountKey=[A-Za-z0-9+\\/]{80,}={0,2}",
+      "prefilter": "AccountKey",
+      "fix": "Rotate the storage account key in Azure and move connection strings to Key Vault.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "jwt",
+      "title": "JSON Web Token",
+      "confidence": "high",
+      "regex": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+      "prefilter": "eyJ*",
+      "fix": "Expire the session or token if it is still valid, and stop logging tokens.",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "url_credentials",
+      "title": "Password in a URL",
+      "confidence": "high",
+      "regex": "\\b(?:https?|ftps?|ldaps?|mongodb(?:\\+srv)?|postgres(?:ql)?|mysql|redis|amqps?|smtps?):\\/\\/[^\\s:\\/@\\x22']+:(?!\\*{3,})[^\\s@\\/\\x22']{3,}@",
+      "prefilter": "http OR https OR ftp OR ftps OR ldap OR ldaps OR mongodb OR postgres OR postgresql OR mysql OR redis OR amqp OR amqps OR smtp OR smtps",
+      "fix": "Change the password and pass credentials separately (credential store or environment), not inside URLs.",
+      "prefilter_cost": "broad"
+    },
+    {
+      "pattern_id": "auth_header",
+      "title": "Authorization header with a credential",
+      "confidence": "medium",
+      "regex": "(?i)\\bauthorization\\x22?\\s*[:=]\\s*\\x22?(?:bearer|basic|splunk)\\s+(?!\\*{3,})[A-Za-z0-9._~+\\/=-]{16,}",
+      "prefilter": "authorization",
+      "fix": "Expire the credential if it is still valid, and mask Authorization headers before indexing (SEDCMD or Ingest Actions).",
+      "prefilter_cost": "narrow"
+    },
+    {
+      "pattern_id": "password_assignment",
+      "title": "Password, secret or key assigned a value",
+      "confidence": "medium",
+      "regex": "(?i)\\b(?:password|passwd|pwd|pass|secret|client_secret|api_?key|access_?key|secret_?key|auth_?token|token)\\x22?\\s*[:=]\\s*\\x22?(?!\\*{3,}|x{4,}|<[a-z_ -]+>|\\x24|%|REDACTED|null\\b|none\\b|true\\b|false\\b)[^\\s\\x22,;&'<>)\\]}]{6,}",
+      "prefilter": "password OR passwd OR pwd OR pass OR secret OR client_secret OR apikey OR api_key OR accesskey OR access_key OR secretkey OR secret_key OR auth_token OR token",
+      "fix": "Change the credential. Use Splunk's credential store (storage/passwords) or a token instead of typing secrets, and mask such fields before indexing.",
+      "prefilter_cost": "broad"
+    }
+  ]
+}
