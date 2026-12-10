@@ -1,0 +1,73 @@
+{
+  "_comment": [
+    "Single source of truth for the reduction rules. tools/generate.py builds",
+    "package/lookups/vrt_rules.csv and the vrt_apply_<rule_id>(1) macros from this file;",
+    "tests check the generated files are current and run every rule on fixtures.",
+    "Regex rules: PCRE that also runs in Python re (after \\z -> \\Z). No raw double quote",
+    "(use \\x22), no raw backslash literal (use \\x5c) and no dollar sign, so the same",
+    "expression is valid in props.conf SEDCMD, in rex mode=sed inside a macro, and in SPL.",
+    "Replacements use no back-references, so the rules behave the same in SEDCMD, rex mode=sed and Ingest Actions."
+  ],
+  "rules": [
+    {
+      "rule_id": "json_whitespace",
+      "title": "JSON formatting whitespace",
+      "formats": "json",
+      "safety": "lossless",
+      "regex": "[\\r\\n]+[ \\t]*",
+      "replacement": "",
+      "description": "Removes line breaks and indentation from pretty-printed JSON. A JSON string cannot contain a raw line break, so every line break in a JSON event is formatting between tokens and the parsed JSON is unchanged.",
+      "caveats": "Only for sourcetypes whose events are a single JSON document. Do not use where a text header or free text precedes the JSON."
+    },
+    {
+      "rule_id": "xml_whitespace",
+      "title": "XML formatting whitespace",
+      "formats": "xml",
+      "safety": "lossless",
+      "regex": ">[\\r\\n]+[ \\t]*<",
+      "replacement": "><",
+      "description": "Removes line breaks and indentation between XML tags. Whitespace-only text between tags carries no data in data-oriented XML such as Windows event XML.",
+      "caveats": "Not for XML that uses xml:space=preserve or mixed content where whitespace between elements is meaningful."
+    },
+    {
+      "rule_id": "windows_xml_namespace",
+      "title": "Windows event XML namespace",
+      "formats": "xml_windows",
+      "safety": "lossless",
+      "regex": " xmlns=['\\x22]http:\\/\\/schemas\\.microsoft\\.com\\/win\\/2004\\/08\\/events\\/event['\\x22]",
+      "replacement": "",
+      "description": "Removes the constant Windows event namespace attribute (about 63 bytes) from every XmlWinEventLog event. It is identical on every event, so no information is lost; search-time extractions read the elements, not the namespace.",
+      "caveats": "If the Windows add-on's index-time XML profile is used, the indexed field xmlns is no longer created. Check searches that use xmlns."
+    },
+    {
+      "rule_id": "json_null_members",
+      "title": "JSON members with null values",
+      "formats": "json",
+      "safety": "review",
+      "regex": ",\\s*\\x22[^\\x22\\x5c]+\\x22\\s*:\\s*null|(?<=\\{)\\s*(?:\\x22[^\\x22\\x5c]+\\x22\\s*:\\s*null\\s*,\\s*)+",
+      "replacement": "",
+      "description": "Removes object members whose value is null, such as \"errorCode\": null, together with their comma, so the JSON stays valid.",
+      "caveats": "The field is then absent instead of having the value null. Check searches, alerts and CIM mappings that test for the value null. If every member of an object is null, the last one is kept. Keys containing escaped characters are kept."
+    },
+    {
+      "rule_id": "json_empty_members",
+      "title": "JSON members with empty values",
+      "formats": "json",
+      "safety": "review",
+      "regex": ",\\s*\\x22[^\\x22\\x5c]+\\x22\\s*:\\s*(?:\\x22\\x22|\\[\\s*\\]|\\{\\s*\\})|(?<=\\{)\\s*(?:\\x22[^\\x22\\x5c]+\\x22\\s*:\\s*(?:\\x22\\x22|\\[\\s*\\]|\\{\\s*\\})\\s*,\\s*)+",
+      "replacement": "",
+      "description": "Removes object members whose value is an empty string, empty array or empty object, such as \"tags\": [].",
+      "caveats": "The field is then absent instead of empty. Check searches that test for empty values. If every member of an object is empty, the last one is kept."
+    },
+    {
+      "rule_id": "trailing_whitespace",
+      "title": "Trailing spaces and tabs",
+      "formats": "any",
+      "safety": "review",
+      "regex": "[ \\t]+(?=\\r?\\n)|[ \\t]+\\z",
+      "replacement": "",
+      "description": "Removes spaces and tabs at the end of each line and at the end of the event.",
+      "caveats": "Changes a value only if it ends with spaces at a line end, which is rare. Check fixed-width formats before use."
+    }
+  ]
+}

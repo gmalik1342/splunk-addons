@@ -1,0 +1,50 @@
+<form version="1.1" theme="light">
+  <label>Volume Overview</label>
+  <description>Where the licensed volume goes. Click a row to look for reduction opportunities in that sourcetype.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-30d@d</earliest>
+        <latest>@d</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Licensed volume per day by index and sourcetype</title>
+      <description>From license_usage.log (licence manager). Splunk may group small sourcetypes into one row when there are many.</description>
+      <table>
+        <search>
+          <query>`vrt_license_usage` | stats sum(b) AS bytes BY idx st | addinfo | eval days=max(1, round((info_max_time-info_min_time)/86400, 0)) | eval gb_per_day=round(bytes/days/1073741824, 3) | eventstats sum(gb_per_day) AS total_gb | eval share_pct=round(100*gb_per_day/total_gb, 1) | rename idx AS index, st AS sourcetype | table index sourcetype gb_per_day share_pct | sort - gb_per_day | head 50</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">vrt_patterns?form.idx=$row.index$&amp;form.st=$row.sourcetype$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Estimated volume per day from a sample of the last hour</title>
+      <description>For environments where license_usage.log is not searchable. Reads 1 in 100 events of the last hour and scales up, so treat it as an estimate.</description>
+      <table>
+        <search>
+          <query>index=* | eval bytes=len(_raw) | stats count sum(bytes) AS bytes BY index sourcetype | eval est_gb_per_day=round(bytes*100*24/1073741824, 3), est_events_per_day=count*100*24 | table index sourcetype est_gb_per_day est_events_per_day | sort - est_gb_per_day | head 50</query>
+          <earliest>-60m@m</earliest>
+          <latest>@m</latest>
+          <sampleRatio>100</sampleRatio>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">vrt_patterns?form.idx=$row.index$&amp;form.st=$row.sourcetype$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+</form>
