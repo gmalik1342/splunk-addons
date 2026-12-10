@@ -19,6 +19,7 @@ Documentation for Gaurav Malik's Splunk technology add-ons (TAs). Source code, b
 | [Audit Logs Add-on for Linear](Linear-Audit-Logs.md) | 1.0.0 | Linear workspace audit log from the GraphQL API (Enterprise) | `linear:audit` | 9.0+ |
 | [Ingest Volume Reduction Toolkit](Ingest-Volume-Reduction-Toolkit.md) | 1.0.0 | App: licence volume analysis and lossless reduction rules with previews and parity checks | n/a | 9.0+ |
 | [Search Efficiency Advisor](Search-Efficiency-Advisor.md) | 1.0.0 | App: costly searches ranked by run time, with SPL findings and fixes | n/a | 9.0+ |
+| [Secrets Hygiene Scanner](Secrets-Hygiene-Scanner.md) | 1.0.0 | App: exposed credentials in Splunk itself and in indexed data, masked | n/a | 9.0+ |
 
 All add-ons support Splunk Cloud Platform.
 

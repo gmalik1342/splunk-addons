@@ -1,0 +1,41 @@
+<form version="1.1" theme="light">
+  <label>Monitoring</label>
+  <description>Results of the two scheduled scans, which are disabled when the app is installed. Enable them in Settings &gt; Searches, reports, and alerts (app: Secrets Hygiene Scanner), and set the shs_monitored_indexes macro to the indexes to watch. They write masked findings to the summary index.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Findings over time</title>
+      <chart>
+        <search>
+          <query>index=summary source="secrets_hygiene_scanner:*" | timechart sum(events) AS findings BY pattern_id</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Latest findings</title>
+      <table>
+        <search>
+          <query>index=summary source="secrets_hygiene_scanner:*" | eval scan=replace(source, "^secrets_hygiene_scanner:", "") | stats sum(events) AS events max(_time) AS last_found values(examples) AS examples BY scan pattern_id location | lookup shs_patterns pattern_id OUTPUT title confidence | eval last_found=strftime(last_found, "%Y-%m-%d %H:%M"), examples=mvindex(examples, 0, 4), rank=if(confidence=="high", 1, 2) | sort rank - events | table confidence title scan location events last_found examples</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="wrap">true</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

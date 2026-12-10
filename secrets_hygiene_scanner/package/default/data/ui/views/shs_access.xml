@@ -1,0 +1,23 @@
+<dashboard version="1.1" theme="light">
+  <label>Access to Stored Secrets</label>
+  <description>Roles that can read every secret in Splunk's credential store (storage/passwords): passwords and API keys saved by add-ons. A role with list_storage_passwords (or admin_all_objects) can read them all in clear text through REST.</description>
+  <row>
+    <panel>
+      <title>Roles that can read stored secrets</title>
+      <table>
+        <search>
+          <query>| rest /services/authorization/roles splunk_server=local count=0 | eval caps=mvappend(capabilities, imported_capabilities), can_list_passwords=if(isnotnull(mvfind(caps, "^list_storage_passwords\z")), "yes", "no"), can_admin_all=if(isnotnull(mvfind(caps, "^admin_all_objects\z")), "yes", "no") | where can_list_passwords=="yes" OR can_admin_all=="yes" | fields title can_list_passwords can_admin_all imported_roles | append [| rest /services/authentication/users splunk_server=local count=0 | fields title roles | rename title AS user | mvexpand roles | stats dc(user) AS users values(user) AS user_list BY roles | rename roles AS title] | stats values(*) AS * BY title | where isnotnull(can_list_passwords) | eval users=coalesce(users, 0), user_list=mvindex(user_list, 0, 19), review=if(title IN ("admin", "sc_admin", "splunk-system-role"), "expected", "review: does this role need every stored secret?") | rename title AS role | sort - review - users | table role review users can_list_passwords can_admin_all imported_roles user_list</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Why it matters:</b> add-ons store API keys and passwords in the credential store, encrypted on disk. Any role with <code>list_storage_passwords</code> can read all of them in clear text through the REST API, whichever app they belong to. Keep the capability to administrator roles, and give add-on service accounts only the roles they need. Roles inherit capabilities from imported roles, so check <code>imported_roles</code> too.</p>
+      </html>
+    </panel>
+  </row>
+</dashboard>

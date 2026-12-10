@@ -19,6 +19,7 @@ project with its own tests and `build.sh`.
 | Audit Logs Add-on for Linear | [`TA-linear-audit-logs`](TA-linear-audit-logs) | 1.0.0 | Linear workspace audit log from the GraphQL API (Enterprise) | `linear:audit` |
 | Ingest Volume Reduction Toolkit | [`ingest_volume_reduction`](ingest_volume_reduction) | 1.0.0 | App: finds licensed volume by sourcetype and previews lossless reductions with field-parity checks and SEDCMD output (no agent) | n/a |
 | Search Efficiency Advisor | [`search_efficiency_advisor`](search_efficiency_advisor) | 1.0.0 | App: finds costly searches (SPL patterns + run time + schedule health) and explains how to fix them | n/a |
+| Secrets Hygiene Scanner | [`secrets_hygiene_scanner`](secrets_hygiene_scanner) | 1.0.0 | App: finds credentials in search history, knowledge objects, lookups, stored-secret access and indexed data; all findings masked | n/a |
 
 ## Documentation
 
