@@ -1,0 +1,44 @@
+<dashboard version="1.1" theme="light">
+  <label>Indicators</label>
+  <description>What the hunts look for. Indicators and known binaries are generated from the rules in the app's source; thresholds are macros you can change on the Tuning page.</description>
+  <row>
+    <panel>
+      <title>Process indicators and their scores</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup bht_indicators | table id kind title score mitre rule]]></query>
+        </search>
+        <option name="count">30</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Known Windows binaries and the folders they belong in</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup bht_known_binaries | eval expected_dirs=replace(expected_dirs, "\|", " or ") | table name expected_dirs]]></query>
+        </search>
+        <option name="count">40</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Hunts and their scores</title>
+      <html>
+        <table class="table table-striped">
+          <tr><th>Hunt</th><th>Score</th><th>Entity</th><th>Data model</th></tr>
+          <tr><td>Brute force</td><td>6, +3 if a login then succeeds</td><td>source</td><td>Authentication</td></tr>
+          <tr><td>Password spray</td><td>7, +3 if a login then succeeds</td><td>source</td><td>Authentication</td></tr>
+          <tr><td>Distributed brute force</td><td>6, +3 if a login then succeeds</td><td>account</td><td>Authentication</td></tr>
+          <tr><td>Beaconing</td><td>5, or 7 when variation is 5% or less</td><td>source</td><td>Web or Network_Traffic</td></tr>
+          <tr><td>Suspicious process</td><td>sum of its indicator scores</td><td>host</td><td>Endpoint.Processes</td></tr>
+          <tr><td>Look-alike binary</td><td>8</td><td>host</td><td>Endpoint.Processes</td></tr>
+          <tr><td>Misplaced binary</td><td>7</td><td>host</td><td>Endpoint.Processes</td></tr>
+        </table>
+      </html>
+    </panel>
+  </row>
+</dashboard>

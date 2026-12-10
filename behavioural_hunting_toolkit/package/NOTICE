@@ -1,0 +1,14 @@
+Behavioural Hunting Toolkit
+Copyright 2026 Gaurav Malik
+
+Licensed under the Apache License, Version 2.0 (see LICENSES/LICENSE.txt).
+
+This is an independent community app. It is not affiliated with, developed,
+endorsed or supported by Splunk LLC or Cisco Systems, Inc. Splunk is a
+trademark of Splunk LLC. Microsoft, Windows, PowerShell, Defender and Office
+are trademarks of Microsoft Corporation; MITRE ATT&CK is a trademark of The
+MITRE Corporation. They are named only to describe what the app detects.
+
+The detection logic is original work. Some hunting ideas were inspired by
+public community talks and articles on behavioural threat hunting in SPL,
+notably by Alex Teixeira (spl.ninja); no code from them is included.

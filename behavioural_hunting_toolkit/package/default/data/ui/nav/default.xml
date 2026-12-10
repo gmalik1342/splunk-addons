@@ -1,0 +1,13 @@
+<nav search_view="search" color="#1F5C4A">
+  <view name="bht_leads" default="true" />
+  <collection label="Hunts">
+    <view name="bht_auth" />
+    <view name="bht_beaconing" />
+    <view name="bht_processes" />
+    <view name="bht_binaries" />
+  </collection>
+  <view name="bht_tuning" />
+  <view name="bht_indicators" />
+  <view name="bht_setup" />
+  <view name="search" />
+</nav>

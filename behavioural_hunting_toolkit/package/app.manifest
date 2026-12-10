@@ -1,0 +1,65 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Behavioural Hunting Toolkit",
+        "id": {
+            "group": null,
+            "name": "behavioural_hunting_toolkit",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Behaviour-based threat hunting on any CIM data: brute force and password spray, beaconing, scored suspicious processes (web shells, Office macros, encoded PowerShell, credential dumping), look-alike and misplaced Windows binaries, ranked into one list of hunting leads.",
+        "classification": {
+            "intendedAudience": "Security",
+            "categories": [
+                "Security, Fraud & Compliance"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": {
+            "Authentication": "*",
+            "Web": "*",
+            "Network Traffic": "*",
+            "Endpoint": "*"
+        },
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads"
+    ]
+}
