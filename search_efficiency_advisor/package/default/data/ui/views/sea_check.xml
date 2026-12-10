@@ -1,0 +1,37 @@
+<form version="1.1" theme="light">
+  <label>Check a Search</label>
+  <description>Paste any SPL to see which costly patterns it contains, why they cost, and how to fix them. Nothing is run: only the text is checked.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="spl">
+      <label>SPL</label>
+    </input>
+    <input type="text" token="et">
+      <label>Earliest time (empty = all time)</label>
+      <default>-24h@h</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Score (0 = no findings; high 3, medium 2, low 1 per finding)</title>
+      <single>
+        <search>
+          <query>| makeresults | eval spl=$spl|s$, et=$et|s$ | `sea_lint(spl, et)` | table sea_score</query>
+        </search>
+        <option name="rangeColors">["0x53a051","0xf8be34","0xdc4e41"]</option>
+        <option name="rangeValues">[0,2]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Findings</title>
+      <table>
+        <search>
+          <query>| makeresults | eval spl=$spl|s$, et=$et|s$ | `sea_lint(spl, et)` | eval sea_findings=coalesce(sea_findings, "none") | mvexpand sea_findings | lookup sea_rules rule_id AS sea_findings OUTPUT title severity weight explanation fix | eval title=coalesce(title, "No findings: this search follows the checked practices"), weight=coalesce(weight, 0) | sort - weight | table severity title explanation fix</query>
+        </search>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</form>

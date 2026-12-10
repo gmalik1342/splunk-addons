@@ -1,0 +1,23 @@
+<dashboard version="1.1" theme="light">
+  <label>Rules</label>
+  <description>What the advisor checks, why each pattern costs, and how to fix it.</description>
+  <row>
+    <panel>
+      <html>
+        <p><b>Text findings</b> are read from the SPL itself (all searches). <b>Schedule findings</b> come from the scheduler log (scheduled searches only). The score adds 3 for each high, 2 for each medium and 1 for each low finding. Findings are hints, not verdicts: some searches need <code>join</code> or a long window. Check the explanation before changing a search.</p>
+        <p>To find knowledge objects that are unused or redundant (never viewed, zero results, no actions), use this app together with a redundancy tool such as the RISS app. This advisor focuses on how to make the searches you keep cheaper.</p>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <table>
+        <search>
+          <query>| inputlookup sea_rules | eval checks=if(kind=="runtime", "schedule", "SPL text") | sort - weight | table severity title checks explanation fix rule_id</query>
+        </search>
+        <option name="wrap">true</option>
+        <option name="count">20</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>

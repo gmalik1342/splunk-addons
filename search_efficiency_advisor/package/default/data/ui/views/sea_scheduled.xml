@@ -1,0 +1,42 @@
+<form version="1.1" theme="light">
+  <label>Scheduled Searches</label>
+  <description>Every scheduled report and alert with its share of scheduler run time, schedule health and the findings in its SPL. Click a row to see what to fix.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Scheduler history</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="app_filter">
+      <label>App</label>
+      <default>*</default>
+    </input>
+    <input type="dropdown" token="min_score">
+      <label>Show</label>
+      <choice value="0">All scheduled searches</choice>
+      <choice value="1">Only with findings</choice>
+      <choice value="3">Only high-impact findings (score 3+)</choice>
+      <default>0</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Scheduled searches by share of scheduler run time</title>
+      <table>
+        <search>
+          <query>index=_internal sourcetype=scheduler savedsearch_name=* app=$app_filter|s$ (status=success OR status=skipped OR status=continued OR status=completed OR status=deferred) | eval run_time=tonumber(run_time), scheduled_time=tonumber(scheduled_time) | sort 0 app savedsearch_name scheduled_time | streamstats current=f last(scheduled_time) AS prev_sched BY app savedsearch_name | eval gap=if(scheduled_time&gt;prev_sched, scheduled_time-prev_sched, null()) | stats count(eval(status!="skipped")) AS runs count(eval(status=="skipped")) AS skipped avg(run_time) AS avg_run_secs max(run_time) AS max_run_secs sum(run_time) AS total_run_secs median(gap) AS interval_secs BY app savedsearch_name | append [| rest /servicesNS/-/-/saved/searches splunk_server=local count=0 search="is_scheduled=1" | rename title AS savedsearch_name, eai:acl.app AS app, eai:acl.owner AS owner | search app=$app_filter|s$ | fields app savedsearch_name owner cron_schedule search dispatch.earliest_time dispatch.latest_time disabled] | stats values(*) AS * BY app savedsearch_name | where isnotnull(search) | eval et=coalesce('dispatch.earliest_time', ""), lt=coalesce('dispatch.latest_time', ""), lt=if(lt=="", "now", lt) | eval window_secs=if(et=="" OR et=="0" OR match(et, "^rt"), null(), if(lt=="now", now(), relative_time(now(), lt)) - relative_time(now(), et)) | `sea_lint(search, dispatch.earliest_time)` | `sea_runtime_findings` | where sea_score&gt;=$min_score$ | eventstats sum(total_run_secs) AS all_run_secs | eval share_pct=round(100*total_run_secs/all_run_secs, 2), avg_run_secs=round(avg_run_secs, 1), max_run_secs=round(max_run_secs, 1), interval_min=round(interval_secs/60, 1), window_hours=round(window_secs/3600, 2), findings=mvjoin(sea_findings, ", "), earliest=et, runs=coalesce(runs, 0), skipped=coalesce(skipped, 0) | sort - total_run_secs | table app savedsearch_name owner cron_schedule earliest share_pct runs skipped avg_run_secs max_run_secs interval_min window_hours sea_score findings search</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">sea_check?form.spl=$row.search|u$&amp;form.et=$row.earliest|u$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+</form>

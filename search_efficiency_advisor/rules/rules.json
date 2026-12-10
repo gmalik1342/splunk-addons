@@ -1,0 +1,159 @@
+{
+  "_comment": [
+    "Single source of truth for the search findings. tools/generate.py builds",
+    "package/lookups/sea_rules.csv and the sea_lint(2) macro from this file; tests run every",
+    "pattern rule (in Python, same regex) on sample SPL.",
+    "kind: pattern  - regex on 'search' (whole SPL) or 'base' (text before the first pipe)",
+    "      absent   - event search whose base does NOT match the regex",
+    "      all_time - no earliest time from the schedule/job and none in the SPL",
+    "      realtime - real-time window",
+    "      runtime  - computed from scheduler/audit statistics in the dashboards (no regex)",
+    "Regexes: PCRE that also runs in Python (\\z -> \\Z); no raw double quote (\\x22), no",
+    "backtick (\\x60) and no dollar sign, so they are valid inside the macro definition."
+  ],
+  "severity_weights": {
+    "high": 3,
+    "medium": 2,
+    "low": 1
+  },
+  "rules": [
+    {
+      "rule_id": "all_time",
+      "title": "Runs over all time",
+      "severity": "high",
+      "kind": "all_time",
+      "explanation": "No earliest time is set, so every run reads every bucket of every index it touches.",
+      "fix": "Set the narrowest time range that answers the question (dispatch.earliest_time, or earliest= in the search). For scheduled searches, match the window to the schedule interval."
+    },
+    {
+      "rule_id": "realtime",
+      "title": "Real-time search",
+      "severity": "high",
+      "kind": "realtime",
+      "explanation": "Real-time searches hold a search slot and run continuously on every indexer.",
+      "fix": "Use a scheduled search every 1 to 5 minutes over the last interval instead, or an indexed real-time alert only where seconds really matter."
+    },
+    {
+      "rule_id": "index_wildcard",
+      "title": "Searches all indexes (index=*)",
+      "severity": "high",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\bindex\\s*=\\s*\\x22?\\*\\x22?(?=[\\s)]|\\z)",
+      "explanation": "index=* makes every indexer open every index in the time range.",
+      "fix": "Name the indexes (index=a OR index=b), or use a macro or eventtype that does."
+    },
+    {
+      "rule_id": "map_command",
+      "title": "Uses map",
+      "severity": "high",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\|\\s*map\\b",
+      "explanation": "map runs a separate search for every input row, one after another.",
+      "fix": "Rewrite as one search with OR conditions, a lookup, or stats over both data sets."
+    },
+    {
+      "rule_id": "join",
+      "title": "Uses join",
+      "severity": "medium",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\|\\s*join\\b",
+      "explanation": "join runs a subsearch limited to 50,000 rows and 60 seconds by default and holds it in memory; results can be silently truncated.",
+      "fix": "Search both data sets together and combine with stats ... BY <key>, or use a lookup."
+    },
+    {
+      "rule_id": "transaction",
+      "title": "Uses transaction",
+      "severity": "medium",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\|\\s*transaction\\b",
+      "explanation": "transaction keeps open groups in memory on the search head and cannot be distributed to the indexers.",
+      "fix": "Use stats min(_time) max(_time) values(...) BY <id>, adding a duration with eval, unless you need maxspan/maxpause grouping."
+    },
+    {
+      "rule_id": "append_subsearch",
+      "title": "Uses append or appendcols",
+      "severity": "medium",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\|\\s*(?:append|appendcols)\\b(?!\\s*\\[\\s*\\|\\s*(?:rest|inputlookup|makeresults)\\b)",
+      "explanation": "Each append or appendcols runs another event search, subject to subsearch limits, after the main one. Appending a REST call, lookup or makeresults is cheap and not flagged.",
+      "fix": "Search the data sets together (index=a OR index=b) and split them with eval/stats, or use multisearch for parallel streams."
+    },
+    {
+      "rule_id": "leading_wildcard",
+      "title": "Wildcard at the start of a term",
+      "severity": "medium",
+      "kind": "pattern",
+      "target": "base",
+      "regex": "(?:^|[\\s=(])\\x22?\\*[A-Za-z0-9_.-]",
+      "explanation": "A term starting with * cannot use the index, so every event in the range is read and matched.",
+      "fix": "Anchor the term (abc* rather than *abc), use TERM() or a field extraction, or match a known value."
+    },
+    {
+      "rule_id": "no_index",
+      "title": "No index in the base search",
+      "severity": "medium",
+      "kind": "absent",
+      "target": "base",
+      "regex": "(?i)\\b(?:index|eventtype|tag)\\s*=|\\x60",
+      "explanation": "Without an index the search uses the role's default indexes, which may be many or change over time.",
+      "fix": "Start the search with index=<name> (or a macro that sets it)."
+    },
+    {
+      "rule_id": "sourcetype_wildcard",
+      "title": "sourcetype=*",
+      "severity": "low",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)\\bsourcetype\\s*=\\s*\\x22?\\*\\x22?(?=[\\s)]|\\z)",
+      "explanation": "sourcetype=* filters nothing but suggests the sourcetype was meant to be named.",
+      "fix": "Name the sourcetypes, or remove the term."
+    },
+    {
+      "rule_id": "late_filter",
+      "title": "Filters with | search right after the base search",
+      "severity": "low",
+      "kind": "pattern",
+      "target": "search",
+      "regex": "(?i)^[^|]*\\|\\s*search\\b",
+      "explanation": "Terms in a second | search are applied after events are retrieved, so the indexers return more events than needed.",
+      "fix": "Move the terms into the base search, before the first pipe."
+    },
+    {
+      "rule_id": "skipped_runs",
+      "title": "Skipped runs",
+      "severity": "high",
+      "kind": "runtime",
+      "explanation": "The scheduler skipped runs, usually because of concurrency limits or because the previous run had not finished.",
+      "fix": "Shorten the run time, spread cron schedules (avoid minute 0), or lower the frequency."
+    },
+    {
+      "rule_id": "runtime_near_interval",
+      "title": "Run time above half the interval",
+      "severity": "high",
+      "kind": "runtime",
+      "explanation": "Average run time is more than half the schedule interval, so runs pile up and get skipped as data grows.",
+      "fix": "Reduce the time window and the work per run, or run less often."
+    },
+    {
+      "rule_id": "window_overlap",
+      "title": "Time window much longer than the interval",
+      "severity": "medium",
+      "kind": "runtime",
+      "explanation": "Each run re-reads data the previous runs already read (window more than 5 times the interval).",
+      "fix": "Match the window to the interval, or keep running totals with a summary index or an accelerated report."
+    },
+    {
+      "rule_id": "every_minute",
+      "title": "Runs every minute",
+      "severity": "low",
+      "kind": "runtime",
+      "explanation": "A schedule of one minute or less uses a scheduler slot constantly.",
+      "fix": "Check that one-minute latency is needed; every 5 minutes is enough for most alerts."
+    }
+  ]
+}
