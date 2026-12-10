@@ -1,0 +1,4 @@
+# Readable by every role; only admins change the app's objects.
+[]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none

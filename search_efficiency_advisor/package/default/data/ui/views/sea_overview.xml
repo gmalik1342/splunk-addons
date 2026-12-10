@@ -1,0 +1,65 @@
+<form version="1.1" theme="light">
+  <label>Overview</label>
+  <description>Where search time goes, and which costly patterns are most common. Run time is the best available proxy for search load and, on workload (SVC) licensing, for cost.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Search run time by type</title>
+      <table>
+        <search>
+          <query>`sea_audit_completed` | `sea_search_type` | eval total_run_time=tonumber(total_run_time) | stats count AS searches sum(total_run_time) AS run_secs BY sea_type | eventstats sum(run_secs) AS all_secs | eval run_hours=round(run_secs/3600, 2), share_pct=round(100*run_secs/all_secs, 1) | rename sea_type AS type | sort - run_secs | table type searches run_hours share_pct</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </table>
+    </panel>
+    <panel>
+      <title>Scheduler health</title>
+      <table>
+        <search>
+          <query>index=_internal sourcetype=scheduler savedsearch_name=* (status=success OR status=skipped OR status=continued OR status=completed OR status=deferred) | stats count AS scheduled count(eval(status=="skipped")) AS skipped dc(savedsearch_name) AS searches dc(eval(if(status=="skipped", savedsearch_name, null()))) AS searches_with_skips | eval skipped_pct=round(100*skipped/scheduled, 2)</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Most common findings in scheduled searches</title>
+      <description>From the SPL of every scheduled report and alert (schedule findings are on the Scheduled Searches page).</description>
+      <table>
+        <search>
+          <query>| rest /servicesNS/-/-/saved/searches splunk_server=local count=0 search="is_scheduled=1" | `sea_lint(search, dispatch.earliest_time)` | mvexpand sea_findings | stats count AS scheduled_searches BY sea_findings | lookup sea_rules rule_id AS sea_findings OUTPUT title severity weight | sort - weight - scheduled_searches | table severity title scheduled_searches</query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Top 10 searches by total run time (all types)</title>
+      <description>Click a row to see what to fix.</description>
+      <table>
+        <search>
+          <query>`sea_audit_completed` | `sea_search_type` | `sea_clean_search` | where len(search)&gt;0 | eval total_run_time=tonumber(total_run_time) | stats count AS runs sum(total_run_time) AS total_run_secs values(sea_type) AS type values(savedsearch_name) AS saved_search latest(search_et) AS search_et BY search | eventstats sum(total_run_secs) AS all_run_secs | eval share_pct=round(100*total_run_secs/all_run_secs, 2), total_run_secs=round(total_run_secs, 0) | sort - total_run_secs | head 10 | `sea_lint(search, search_et)` | eval findings=mvjoin(sea_findings, ", "), earliest=search_et | table type saved_search share_pct runs total_run_secs sea_score findings earliest search</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="wrap">true</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">sea_check?form.spl=$row.search|u$&amp;form.et=$row.earliest|u$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+</form>

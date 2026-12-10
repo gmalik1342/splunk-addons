@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Search Efficiency Advisor",
+        "id": {
+            "group": null,
+            "name": "search_efficiency_advisor",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Finds the searches that cost the most and explains why: reads the SPL of scheduled, ad hoc and dashboard searches for costly patterns (all time, index=*, join, transaction, map, leading wildcards and more), combines it with real run time and schedule health, and says how to fix each one.",
+        "classification": {
+            "intendedAudience": "IT Professionals",
+            "categories": [
+                "IT Operations",
+                "Utilities"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": null,
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads"
+    ]
+}

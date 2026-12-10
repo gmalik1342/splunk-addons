@@ -1,0 +1,39 @@
+<form version="1.1" theme="light">
+  <label>Ad Hoc and Dashboard Searches</label>
+  <description>The searches people and dashboards run most expensively, from the audit trail, with the findings in their SPL. Click a row to see what to fix.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="type">
+      <label>Search type</label>
+      <choice value="sea_type=&quot;ad hoc&quot; OR sea_type=&quot;dashboard&quot;">Ad hoc and dashboard</choice>
+      <choice value="sea_type=&quot;ad hoc&quot;">Ad hoc</choice>
+      <choice value="sea_type=&quot;dashboard&quot;">Dashboard</choice>
+      <choice value="sea_type=*">All (including scheduled and acceleration)</choice>
+      <default>sea_type="ad hoc" OR sea_type="dashboard"</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Most expensive searches by total run time</title>
+      <table>
+        <search>
+          <query>`sea_audit_completed` | `sea_search_type` | search $type$ | `sea_clean_search` | where len(search)&gt;0 | eval total_run_time=tonumber(total_run_time) | stats count AS runs sum(total_run_time) AS total_run_secs avg(total_run_time) AS avg_run_secs dc(user) AS users values(sea_type) AS type values(provenance) AS provenance latest(search_et) AS search_et BY search | eventstats sum(total_run_secs) AS all_run_secs | eval share_pct=round(100*total_run_secs/all_run_secs, 2), avg_run_secs=round(avg_run_secs, 1), total_run_secs=round(total_run_secs, 0) | sort - total_run_secs | head 200 | `sea_lint(search, search_et)` | eval findings=mvjoin(sea_findings, ", "), earliest=search_et | table type share_pct runs users avg_run_secs total_run_secs sea_score findings provenance earliest search</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="wrap">true</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">sea_check?form.spl=$row.search|u$&amp;form.et=$row.earliest|u$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+</form>

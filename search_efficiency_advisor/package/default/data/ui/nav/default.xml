@@ -1,0 +1,8 @@
+<nav search_view="search" color="#3C4A8C">
+  <view name="sea_overview" default="true" />
+  <view name="sea_scheduled" />
+  <view name="sea_adhoc" />
+  <view name="sea_check" />
+  <view name="sea_rules" />
+  <view name="search" />
+</nav>

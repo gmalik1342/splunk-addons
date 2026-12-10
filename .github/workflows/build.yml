@@ -25,6 +25,7 @@ jobs:
           - TA-zscaler-deception-cim
           - TA-linear-audit-logs
           - ingest_volume_reduction
+          - search_efficiency_advisor
     defaults:
       run:
         working-directory: ${{ matrix.addon }}
