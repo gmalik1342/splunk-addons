@@ -1,0 +1,47 @@
+<dashboard version="1.1" theme="light">
+  <label>Setup and Data</label>
+  <description>What each hunt needs, whether your data is there, and the scheduled hunts that feed Hunting Leads.</description>
+  <row>
+    <panel>
+      <title>Data model readiness (last 24 hours)</title>
+      <table>
+        <search>
+          <query><![CDATA[| tstats `bht_summariesonly` count from datamodel=Authentication | eval data_model="Authentication", hunts="Authentication Attacks" | append [| tstats `bht_summariesonly` count from datamodel=Web | eval data_model="Web", hunts="Beaconing (proxy)"] | append [| tstats `bht_summariesonly` count from datamodel=Network_Traffic | eval data_model="Network_Traffic", hunts="Beaconing (firewall)"] | append [| tstats `bht_summariesonly` count from datamodel=Endpoint.Processes where Processes.process=* | eval data_model="Endpoint.Processes (with command lines)", hunts="Suspicious Processes, Look-alike and Rare Binaries"] | eval status=if(count>0, "Ready", "No data: check the CIM add-on and the add-on for this data") | table data_model hunts count status]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <format type="color" field="status">
+          <colorPalette type="map">{"Ready":#53A051}</colorPalette>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Scheduled hunts (disabled at install)</title>
+      <table>
+        <search>
+          <query><![CDATA[| rest /servicesNS/-/behavioural_hunting_toolkit/saved/searches splunk_server=local count=0 | search eai:acl.app="behavioural_hunting_toolkit" | eval status=if(disabled=1, "Disabled", "Enabled") | table title status cron_schedule dispatch.earliest_time dispatch.latest_time description]]></query>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h3>Getting started</h3>
+        <ol>
+          <li>Install the Splunk Common Information Model add-on and the add-ons for your data (Windows, Sysmon, your EDR, VPN, identity provider, proxy, firewall) so events reach the data models above.</li>
+          <li>For process hunts you need command lines: Sysmon event 1, an EDR add-on, or Windows event 4688 with "Include command line in process creation events" turned on.</li>
+          <li>Open each hunt page and look at a day of results. Add known scanners, gateways, update servers and admin tools to the allowlists on Tuning, and adjust thresholds if needed.</li>
+          <li>Enable the scheduled hunts in Settings &gt; Searches, reports, and alerts. They write findings (not raw events) to the summary index, which Hunting Leads ranks. Change the index in the bht_collect and bht_leads macros if you use another one.</li>
+          <li>For large environments, accelerate the data models and set <code>bht_summariesonly</code> to <code>summariesonly=true</code>.</li>
+        </ol>
+        <p>Works on Splunk Enterprise and Splunk Cloud, with or without Enterprise Security. Free and open source (Apache 2.0) by Gaurav Malik.</p>
+      </html>
+    </panel>
+  </row>
+</dashboard>

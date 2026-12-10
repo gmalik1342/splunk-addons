@@ -1,0 +1,77 @@
+<form version="1.1" theme="light">
+  <label>Suspicious Processes</label>
+  <description>Every process start is scored against the indicators on the Indicators page: encoded or obfuscated PowerShell, download cradles, credential dumping, Defender tampering, log clearing, shadow copy deletion, persistence, and suspicious parents such as a web server (possible web shell) or an Office application starting a shell. Scores add up, so one weak sign stays quiet and several together rise to the top.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="min">
+      <label>Lowest score</label>
+      <choice value="3">3 (everything)</choice>
+      <choice value="6">6 (default)</choice>
+      <choice value="9">9 (strong)</choice>
+      <choice value="12">12 (several strong signs)</choice>
+      <default>6</default>
+    </input>
+    <input type="text" token="host">
+      <label>Host</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Highest-scoring processes</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_process_events` | search dest="$host$" | `bht_score_process(process, parent_process_name, process_name)` | where bht_score>=$min$ | eval bht_hits=mvjoin(bht_hits, ", "), bht_mitre=mvjoin(bht_mitre, ", ") | stats sum(count) AS runs dc(dest) AS hosts values(dest) AS dest values(user) AS user max(last_seen) AS last_seen BY bht_score parent_process_name process_name process bht_hits bht_mitre | eval dest=mvindex(dest, 0, 9), last_seen=strftime(last_seen, "%F %T") | sort 0 - bht_score - runs | rename bht_score AS score bht_hits AS indicators bht_mitre AS mitre | table score indicators mitre dest user parent_process_name process_name process runs hosts last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <format type="color" field="score">
+          <colorPalette type="list">[#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">9,12</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Hosts by total score</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_process_events` | search dest="$host$" | `bht_score_process(process, parent_process_name, process_name)` | where bht_score>=$min$ | stats max(bht_score) AS top_score sum(bht_score) AS total_score dc(process) AS processes values(bht_hits) AS indicators BY dest | sort 0 - top_score - total_score | head 50]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>How often each indicator fires</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_process_events` | search dest="$host$" | `bht_score_process(process, parent_process_name, process_name)` | where bht_score>0 | mvexpand bht_hits | stats sum(count) AS runs dc(dest) AS hosts dc(process) AS command_lines BY bht_hits | lookup bht_indicators id AS bht_hits OUTPUT title score | rename bht_hits AS indicator | table indicator title score runs hosts command_lines | sort 0 - runs]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Tuning.</b> An indicator that fires on hundreds of hosts is usually an admin tool or a software deployment: add it to the process allowlist on <a href="bht_tuning">Tuning</a> (host, parent, process name and command line all accept * wildcards). Needs command lines in the Endpoint.Processes data model: Sysmon event 1, Windows 4688 with command-line auditing turned on, or an EDR add-on.</p>
+      </html>
+    </panel>
+  </row>
+</form>

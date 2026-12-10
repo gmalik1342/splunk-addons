@@ -1,0 +1,48 @@
+<form version="1.1" theme="light">
+  <label>Look-alike and Rare Binaries</label>
+  <description>Attackers name their tools after Windows binaries (svch0st.exe, scvhost.exe, lsasss.exe) or copy a real name into another folder (C:\Users\Public\svchost.exe). This page finds both, and lists process paths seen on very few hosts.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Look-alike names and binaries in the wrong folder</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_lookalike_findings` | eval dest=mvindex(dest, 0, 9), first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T") | sort 0 - score hosts | table score finding process_name process_path hosts dest count first_seen last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Rare process paths (on bht_rare_max_hosts hosts or fewer)</title>
+      <table>
+        <search>
+          <query><![CDATA[| tstats `bht_summariesonly` count dc(Processes.dest) AS hosts values(Processes.dest) AS dest min(_time) AS first_seen max(_time) AS last_seen from datamodel=Endpoint.Processes by Processes.process_name Processes.process_path | rename Processes.* AS * | where hosts<=`bht_rare_max_hosts` | eventstats dc(process_path) AS paths_for_name BY process_name | eval dest=mvindex(dest, 0, 4), first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T") | sort 0 hosts count | head 500 | table process_name process_path hosts dest count paths_for_name first_seen last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>How look-alikes are found.</b> Each process name is folded (0 to o, 1 and i to l, 3 to e, 4 and @ to a, 5 to s, rn to m, vv to w), its letters and digits are sorted, and the result is compared with the known Windows binaries on the Indicators page. Matching letters in a different order (scvhost.exe), one extra character (svchosts.exe) or one missing character (svchst.exe) are reported. Rare paths need a longer time range to mean much: use 7 to 30 days.</p>
+      </html>
+    </panel>
+  </row>
+</form>

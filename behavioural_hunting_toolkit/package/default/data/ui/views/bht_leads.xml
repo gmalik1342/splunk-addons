@@ -1,0 +1,97 @@
+<form version="1.1" theme="light">
+  <label>Hunting Leads</label>
+  <description>Hosts, sources and accounts ranked by what the scheduled hunts found. The best score of each hunt is added up, so an entity flagged by several different hunts ranks above one flagged many times by a single hunt.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="etype">
+      <label>Entity type</label>
+      <choice value="*">All</choice>
+      <choice value="host">Hosts</choice>
+      <choice value="src">Sources</choice>
+      <choice value="user">Accounts</choice>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Entities with leads</title>
+      <single>
+        <search>
+          <query><![CDATA[`bht_leads` entity_type="$etype$" | stats dc(entity) AS entities]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Entities flagged by two or more hunts</title>
+      <single>
+        <search>
+          <query><![CDATA[`bht_leads` entity_type="$etype$" | stats dc(hunt) AS hunts BY entity_type entity | where hunts>=2 | stats count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Findings by hunt</title>
+      <chart>
+        <search>
+          <query><![CDATA[`bht_leads` entity_type="$etype$" | stats count BY hunt | sort 0 - count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Leads, highest first</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_leads` entity_type="$etype$" | `bht_rank_leads` | eval last_seen=strftime(last_seen, "%F %T") | table entity_type entity lead_score hunt_count hunts last_seen reasons]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">25</option>
+        <option name="drilldown">none</option>
+        <format type="color" field="lead_score">
+          <colorPalette type="list">[#53A051,#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">8,15,25</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Findings over time</title>
+      <chart>
+        <search>
+          <query><![CDATA[`bht_leads` entity_type="$etype$" | timechart count BY hunt]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Empty?</b> Leads come from the scheduled hunts, which are disabled when the app is installed. Check that your data reaches the CIM data models on <a href="bht_setup">Setup and Data</a>, run each hunt page once to tune it, then enable the hunts in Settings &gt; Searches, reports, and alerts. Every hunt page also works on its own, without the schedule.</p>
+      </html>
+    </panel>
+  </row>
+</form>

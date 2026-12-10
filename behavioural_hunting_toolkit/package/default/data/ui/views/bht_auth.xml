@@ -1,0 +1,60 @@
+<form version="1.1" theme="light">
+  <label>Authentication Attacks</label>
+  <description>Brute force (many failures from one source to one account), password spray (a few failures each on many accounts from one source) and distributed brute force (many sources failing on one account). Works for any login data mapped to the CIM Authentication data model: Windows, VPN, Okta, Entra ID, Linux, web apps.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="hunt">
+      <label>Attack</label>
+      <choice value="*">All</choice>
+      <choice value="Brute force">Brute force</choice>
+      <choice value="Password spray">Password spray</choice>
+      <choice value="Distributed brute force">Distributed brute force</choice>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Attacks found</title>
+      <table>
+        <search>
+          <query><![CDATA[`bht_auth_findings` | search hunt="$hunt$" | sort 0 - score - failures | eval first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T") | table hunt entity score reason failures successes accounts sources accounts_with_success first_seen last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <format type="color" field="score">
+          <colorPalette type="list">[#F8BE34,#DC4E41]</colorPalette>
+          <scale type="threshold">9</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Failed logins over time (sources with the most failures)</title>
+      <chart>
+        <search>
+          <query><![CDATA[| tstats `bht_summariesonly` count from datamodel=Authentication where Authentication.action="failure" by _time span=10m Authentication.src | rename Authentication.src AS src | timechart span=10m sum(count) BY src limit=10 useother=true]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>How it decides.</b> Logins are grouped in windows of <code>bht_auth_window</code> (10 minutes). Brute force: at least <code>bht_bf_min_failures</code> (10) failures from one source to one account. Password spray: failures on at least <code>bht_spray_min_accounts</code> (10) accounts from one source, at most <code>bht_spray_max_failures_per_account</code> (3) per account, and fewer successes than failures (so busy jump hosts and VPN gateways are not flagged). Distributed brute force: at least <code>bht_distributed_min_sources</code> (8) sources failing on one account. A successful login in the same window adds 3 to the score and names the accounts.</p>
+        <p>Change thresholds and allowlist scanners or gateways on <a href="bht_tuning">Tuning</a>.</p>
+      </html>
+    </panel>
+  </row>
+</form>

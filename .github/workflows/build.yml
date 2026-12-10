@@ -27,6 +27,7 @@ jobs:
           - ingest_volume_reduction
           - search_efficiency_advisor
           - secrets_hygiene_scanner
+          - behavioural_hunting_toolkit
     defaults:
       run:
         working-directory: ${{ matrix.addon }}

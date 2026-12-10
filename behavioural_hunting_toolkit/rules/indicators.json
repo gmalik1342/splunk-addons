@@ -1,0 +1,232 @@
+{
+  "_comment": "Single source of truth for the process scoring macro bht_score_process(3) and the bht_indicators lookup. Run tools/generate.py after editing. Each regex is matched against the full command line; add (?i) where case does not matter. Regexes may not contain a double quote (use \\x22), a backtick (\\x60) or a dollar sign. Scores: 1-3 observation, 4-6 suspicious, 7-9 strong.",
+  "command_indicators": [
+    {
+      "id": "encoded_command",
+      "title": "PowerShell encoded command",
+      "score": 6,
+      "mitre": "T1027, T1059.001",
+      "regex": "(?i:[-\\/]e[a-z]{0,13})\\s+[A-Za-z0-9+\\/]{20,}={0,2}(?:\\s|\\z)"
+    },
+    {
+      "id": "in_memory_execution",
+      "title": "Code built and run in memory",
+      "score": 5,
+      "mitre": "T1059.001, T1620",
+      "regex": "(?i)(?:(?:^|[\\s;|&\\(])iex(?:[\\s\\(]|\\z)|invoke-expression|\\[scriptblock\\]::create|reflection\\.assembly\\]::load|frombase64string|\\[char\\[\\]\\])"
+    },
+    {
+      "id": "download_cradle",
+      "title": "File or script downloaded from the network",
+      "score": 5,
+      "mitre": "T1105",
+      "regex": "(?i)(?:download(?:string|file|data)\\b|invoke-webrequest|\\biwr\\s|invoke-restmethod|\\birm\\s+https?:|net\\.webclient|start-bitstransfer|bitsadmin(?:\\.exe)?\\s.*\\/transfer|certutil(?:\\.exe)?\\s.*-urlcache|\\bcurl(?:\\.exe)?\\s.*\\s-o\\s|\\bwget(?:\\.exe)?\\s+https?:)"
+    },
+    {
+      "id": "hidden_policy_bypass",
+      "title": "Hidden window, no profile or execution policy bypass",
+      "score": 3,
+      "mitre": "T1564.003, T1059.001",
+      "regex": "(?i)(?:\\s[-\\/]w(?:indowstyle)?\\s+h(?:idden)?\\b|\\s[-\\/]nop(?:rofile)?\\b|\\s[-\\/](?:ep|exec|executionpolicy)\\s+bypass\\b)"
+    },
+    {
+      "id": "defender_tampering",
+      "title": "Microsoft Defender disabled or excluded",
+      "score": 8,
+      "mitre": "T1562.001",
+      "regex": "(?i)(?:set-mppreference\\s.*-disable|add-mppreference\\s.*-exclusion|disablerealtimemonitoring|disableioavprotection|\\bsc(?:\\.exe)?\\s+(?:stop|config|delete)\\s+windefend)"
+    },
+    {
+      "id": "log_clearing",
+      "title": "Event log or audit trail cleared",
+      "score": 8,
+      "mitre": "T1070.001",
+      "regex": "(?i)(?:wevtutil(?:\\.exe)?\\s+(?:cl|clear-log)\\b|clear-eventlog|remove-eventlog|auditpol(?:\\.exe)?\\s+\\/clear|fsutil(?:\\.exe)?\\s+usn\\s+deletejournal)"
+    },
+    {
+      "id": "recovery_inhibition",
+      "title": "Shadow copies or backups deleted",
+      "score": 9,
+      "mitre": "T1490",
+      "regex": "(?i)(?:vssadmin(?:\\.exe)?\\s+(?:delete\\s+shadows|resize\\s+shadowstorage)|wmic(?:\\.exe)?\\s+shadowcopy\\s+delete|bcdedit(?:\\.exe)?\\s.*recoveryenabled\\s+no|wbadmin(?:\\.exe)?\\s+delete\\s+(?:catalog|systemstatebackup))"
+    },
+    {
+      "id": "credential_access",
+      "title": "Credential dumping",
+      "score": 9,
+      "mitre": "T1003",
+      "regex": "(?i)(?:sekurlsa::|lsadump::|\\bmimikatz\\b|comsvcs(?:\\.dll)?[,\\s]+#?(?:24|minidump)|procdump(?:64)?(?:\\.exe)?\\s.*lsass|reg(?:\\.exe)?\\s+save\\s+hklm.(?:sam|security|system)\\b|ntdsutil(?:\\.exe)?\\s.*\\bifm\\b)"
+    },
+    {
+      "id": "discovery",
+      "title": "Account, host or domain discovery",
+      "score": 2,
+      "mitre": "T1033, T1082, T1087",
+      "regex": "(?i)(?:\\bwhoami(?:\\.exe)?(?:\\s|\\z)|\\bnet1?(?:\\.exe)?\\s+(?:user|group|localgroup|view|accounts)\\b|\\bnltest(?:\\.exe)?\\s.*(?:domain_trusts|dclist)|\\bquser\\b|\\bsysteminfo\\b|\\bipconfig(?:\\.exe)?\\s+\\/all\\b)"
+    },
+    {
+      "id": "proxy_execution",
+      "title": "Signed binary used to run code",
+      "score": 6,
+      "mitre": "T1218",
+      "regex": "(?i)(?:\\bmshta(?:\\.exe)?\\s+(?:https?:|javascript:|vbscript:)|\\bregsvr32(?:\\.exe)?\\s.*\\/i:\\s*https?:|\\brundll32(?:\\.exe)?\\s+(?:javascript:|.*url\\.dll,\\s*(?:openurl|fileprotocolhandler))|\\bcmstp(?:\\.exe)?\\s.*\\/s\\b|\\binstallutil(?:\\.exe)?\\s.*\\/u\\b|\\bodbcconf(?:\\.exe)?\\s.*\\/a\\b)"
+    },
+    {
+      "id": "persistence",
+      "title": "Scheduled task, service or Run key created",
+      "score": 5,
+      "mitre": "T1053.005, T1543.003, T1547.001",
+      "regex": "(?i)(?:\\bschtasks(?:\\.exe)?\\s+\\/create\\b|register-scheduledtask|\\bsc(?:\\.exe)?\\s+create\\s|\\bnew-service\\b|\\breg(?:\\.exe)?\\s+add\\s.*currentversion.(?:run|runonce)\\b|set-itemproperty\\s.*currentversion.(?:run|runonce)\\b)"
+    },
+    {
+      "id": "remote_execution",
+      "title": "Command run on another host",
+      "score": 4,
+      "mitre": "T1021, T1047",
+      "regex": "(?i)(?:\\bpsexec(?:64)?(?:\\.exe)?\\s|\\bwmic(?:\\.exe)?\\s+\\/node:|invoke-command\\s.*-computername|enter-pssession|\\bwinrs(?:\\.exe)?\\s.*-r(?:emote)?:)"
+    },
+    {
+      "id": "account_manipulation",
+      "title": "Local account created or added to administrators",
+      "score": 6,
+      "mitre": "T1136.001, T1098",
+      "regex": "(?i)(?:\\bnet1?(?:\\.exe)?\\s+user\\s+\\S+\\s+\\S+\\s.*\\/add\\b|\\bnet1?(?:\\.exe)?\\s+(?:local)?group\\s.*admin\\S*\\s.*\\/add\\b|\\bnew-localuser\\b|\\badd-localgroupmember\\s.*admin)"
+    },
+    {
+      "id": "archive_staging",
+      "title": "Data compressed into an archive",
+      "score": 3,
+      "mitre": "T1560.001",
+      "regex": "(?i)(?:\\bcompress-archive\\b|\\b7za?(?:\\.exe)?\\s+a\\s|\\brar(?:\\.exe)?\\s+a\\s|\\bmakecab(?:\\.exe)?\\s)"
+    },
+    {
+      "id": "caret_obfuscation",
+      "title": "Command split with caret characters",
+      "score": 5,
+      "mitre": "T1027",
+      "regex": "(?:\\w\\^){3,}\\w"
+    },
+    {
+      "id": "base64_blob",
+      "title": "Long base64 string",
+      "score": 4,
+      "mitre": "T1027",
+      "regex": "[A-Za-z0-9+\\/]{120,}={0,2}"
+    }
+  ],
+  "computed_indicators": [
+    {
+      "id": "symbol_heavy",
+      "title": "Unusually many symbols (likely obfuscated)",
+      "score": 6,
+      "mitre": "T1027",
+      "description": "At least bht_symbol_min_length characters long, and at least bht_symbol_ratio of them are not letters, digits or spaces."
+    },
+    {
+      "id": "very_long_command",
+      "title": "Very long command line",
+      "score": 2,
+      "mitre": "T1027",
+      "description": "Longer than bht_long_command_length characters."
+    }
+  ],
+  "parent_child_indicators": [
+    {
+      "id": "server_spawned_shell",
+      "title": "Web or database server started a shell or tool (possible web shell)",
+      "score": 8,
+      "mitre": "T1505.003",
+      "parents": [
+        "w3wp.exe",
+        "httpd.exe",
+        "nginx.exe",
+        "php-cgi.exe",
+        "tomcat.exe",
+        "tomcat7.exe",
+        "tomcat8.exe",
+        "tomcat9.exe",
+        "sqlservr.exe",
+        "umworkerprocess.exe",
+        "httpd",
+        "nginx",
+        "apache2",
+        "php-fpm"
+      ],
+      "children": [
+        "cmd.exe",
+        "powershell.exe",
+        "pwsh.exe",
+        "wscript.exe",
+        "cscript.exe",
+        "mshta.exe",
+        "rundll32.exe",
+        "regsvr32.exe",
+        "certutil.exe",
+        "bitsadmin.exe",
+        "whoami.exe",
+        "net.exe",
+        "net1.exe",
+        "nltest.exe",
+        "systeminfo.exe",
+        "ipconfig.exe",
+        "sh",
+        "bash",
+        "dash",
+        "zsh",
+        "python",
+        "python3",
+        "perl",
+        "curl",
+        "wget",
+        "nc",
+        "ncat"
+      ]
+    },
+    {
+      "id": "office_spawned_shell",
+      "title": "Office application started a shell or script host",
+      "score": 7,
+      "mitre": "T1204.002",
+      "parents": [
+        "winword.exe",
+        "excel.exe",
+        "powerpnt.exe",
+        "outlook.exe",
+        "msaccess.exe",
+        "mspub.exe",
+        "onenote.exe",
+        "visio.exe"
+      ],
+      "children": [
+        "cmd.exe",
+        "powershell.exe",
+        "pwsh.exe",
+        "wscript.exe",
+        "cscript.exe",
+        "mshta.exe",
+        "rundll32.exe",
+        "regsvr32.exe",
+        "certutil.exe",
+        "bitsadmin.exe",
+        "msbuild.exe",
+        "schtasks.exe"
+      ]
+    },
+    {
+      "id": "script_host_spawned_shell",
+      "title": "Script host or HTML application started PowerShell or cmd",
+      "score": 4,
+      "mitre": "T1059.005",
+      "parents": [
+        "wscript.exe",
+        "cscript.exe",
+        "mshta.exe"
+      ],
+      "children": [
+        "cmd.exe",
+        "powershell.exe",
+        "pwsh.exe"
+      ]
+    }
+  ]
+}

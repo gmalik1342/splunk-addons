@@ -1,0 +1,59 @@
+<form version="1.1" theme="light">
+  <label>Tuning</label>
+  <description>Thresholds and allowlists. Change a threshold in Settings &gt; Advanced search &gt; Search macros (app: Behavioural Hunting Toolkit); your change is saved in local/ and survives upgrades.</description>
+  <row>
+    <panel>
+      <title>Thresholds in use</title>
+      <table>
+        <search>
+          <query><![CDATA[| rest /servicesNS/-/behavioural_hunting_toolkit/admin/macros splunk_server=local count=0 | search eai:acl.app="behavioural_hunting_toolkit" title IN ("bht_summariesonly", "bht_auth_window", "bht_bf_min_failures", "bht_spray_min_accounts", "bht_spray_max_failures_per_account", "bht_distributed_min_sources", "bht_beacon_min_contacts", "bht_beacon_min_interval", "bht_beacon_max_variation", "bht_beacon_max_sources", "bht_min_score", "bht_symbol_min_length", "bht_symbol_ratio", "bht_long_command_length", "bht_rare_max_hosts", "bht_collect(1)", "bht_leads") | table title definition description]]></query>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Authentication allowlist (bht_auth_allowlist)</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup bht_auth_allowlist]]></query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Beacon allowlist (bht_beacon_allowlist)</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup bht_beacon_allowlist]]></query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Process allowlist (bht_process_allowlist)</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup bht_process_allowlist]]></query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Adding an allowlist entry.</b> Every column accepts * wildcards. Run a search like these as an admin (or use the Lookup Editor app):</p>
+        <pre>| inputlookup bht_auth_allowlist | append [| makeresults | eval src="vuln-scanner-01", user="*", reason="Vulnerability scanner"] | fields src user reason | outputlookup bht_auth_allowlist
+
+| inputlookup bht_beacon_allowlist | append [| makeresults | eval dest="*.windowsupdate.com", reason="Windows Update"] | fields dest reason | outputlookup bht_beacon_allowlist
+
+| inputlookup bht_process_allowlist | append [| makeresults | eval dest="*", parent_process_name="ccmexec.exe", process_name="powershell.exe", process="*", reason="SCCM scripts"] | fields dest parent_process_name process_name process reason | outputlookup bht_process_allowlist</pre>
+        <p>Keep entries narrow: allowlisting a whole parent such as cmd.exe hides attacks too. Record why in the reason column.</p>
+      </html>
+    </panel>
+  </row>
+</form>
