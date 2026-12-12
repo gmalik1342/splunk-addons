@@ -1,0 +1,478 @@
+{
+  "_comment": "Detections scored per audit event by the k8sai_score_event macro (and listed in the k8sai_rules lookup). Run tools/generate.py after editing. Every key except id, title, score and mitre is an optional condition; all given conditions must hold. verbs/resources/subresources/namespaces/user_types: the field must be one of the values. not_user_types: must not be one of them. outcome: success (HTTP status below 400) or denied (401 or 403). cluster_scoped: true when the request names no namespace. name_regex: matched against the object name. body_regex: matched against the request body (pod specs, role rules, binding roleRef); it may not contain a double quote (use \\x22), a backtick or a dollar sign. impersonation: true when the request impersonates another user. no_subresource: true to skip subresource requests (exec, status, scale). Scores: 1-3 observation, 4-6 suspicious, 7-9 strong.",
+  "rules": [
+    {
+      "id": "pod_exec",
+      "title": "Shell or command run inside a pod (exec or attach)",
+      "score": 5,
+      "mitre": "T1609",
+      "verbs": [
+        "create",
+        "get"
+      ],
+      "resources": [
+        "pods"
+      ],
+      "subresources": [
+        "exec",
+        "attach"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "exec_in_kube_system",
+      "title": "Exec or attach into a kube-system pod",
+      "score": 3,
+      "mitre": "T1609",
+      "verbs": [
+        "create",
+        "get"
+      ],
+      "resources": [
+        "pods"
+      ],
+      "subresources": [
+        "exec",
+        "attach"
+      ],
+      "namespaces": [
+        "kube-system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "port_forward",
+      "title": "Port forwarded into a pod",
+      "score": 4,
+      "mitre": "T1572",
+      "verbs": [
+        "create",
+        "get"
+      ],
+      "resources": [
+        "pods"
+      ],
+      "subresources": [
+        "portforward"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "node_proxy",
+      "title": "Kubelet API reached through the nodes/proxy subresource",
+      "score": 6,
+      "mitre": "T1609",
+      "resources": [
+        "nodes"
+      ],
+      "subresources": [
+        "proxy"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "secret_read_by_person",
+      "title": "Secret read by a person",
+      "score": 3,
+      "mitre": "T1552.007",
+      "verbs": [
+        "get"
+      ],
+      "resources": [
+        "secrets"
+      ],
+      "user_types": [
+        "human"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "secrets_listed_cluster_wide",
+      "title": "Secrets listed across all namespaces",
+      "score": 7,
+      "mitre": "T1552.007",
+      "verbs": [
+        "list",
+        "watch"
+      ],
+      "resources": [
+        "secrets"
+      ],
+      "cluster_scoped": true,
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "privileged_container",
+      "title": "Privileged container created or changed",
+      "score": 7,
+      "mitre": "T1611",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "pods",
+        "deployments",
+        "daemonsets",
+        "statefulsets",
+        "replicasets",
+        "jobs",
+        "cronjobs"
+      ],
+      "body_regex": "\\x22privileged\\x22\\s*:\\s*true",
+      "outcome": "success"
+    },
+    {
+      "id": "host_namespaces",
+      "title": "Workload shares the node's network, PID or IPC namespace",
+      "score": 6,
+      "mitre": "T1611",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "pods",
+        "deployments",
+        "daemonsets",
+        "statefulsets",
+        "replicasets",
+        "jobs",
+        "cronjobs"
+      ],
+      "body_regex": "\\x22host(?:Network|PID|IPC)\\x22\\s*:\\s*true",
+      "outcome": "success"
+    },
+    {
+      "id": "host_path_mount",
+      "title": "Workload mounts a folder from the node (hostPath)",
+      "score": 4,
+      "mitre": "T1611",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "pods",
+        "deployments",
+        "daemonsets",
+        "statefulsets",
+        "replicasets",
+        "jobs",
+        "cronjobs"
+      ],
+      "body_regex": "\\x22hostPath\\x22\\s*:\\s*\\{",
+      "outcome": "success"
+    },
+    {
+      "id": "sensitive_host_path",
+      "title": "Workload mounts the node's root, /etc, kubelet or container runtime socket",
+      "score": 4,
+      "mitre": "T1611",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "pods",
+        "deployments",
+        "daemonsets",
+        "statefulsets",
+        "replicasets",
+        "jobs",
+        "cronjobs"
+      ],
+      "body_regex": "\\x22hostPath\\x22\\s*:\\s*\\{[^}]*\\x22path\\x22\\s*:\\s*\\x22(?:/|/etc/?|/root/?|/proc/?|/var/lib/kubelet/?|/var/run/docker\\.sock|/run/containerd/containerd\\.sock|/var/run/crio/crio\\.sock)\\x22",
+      "outcome": "success"
+    },
+    {
+      "id": "cluster_admin_granted",
+      "title": "cluster-admin role granted",
+      "score": 9,
+      "mitre": "T1098",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "clusterrolebindings",
+        "rolebindings"
+      ],
+      "body_regex": "\\x22roleRef\\x22\\s*:\\s*\\{[^}]*\\x22name\\x22\\s*:\\s*\\x22cluster-admin\\x22",
+      "outcome": "success"
+    },
+    {
+      "id": "rbac_binding_changed",
+      "title": "Role binding created, changed or deleted",
+      "score": 4,
+      "mitre": "T1098",
+      "verbs": [
+        "create",
+        "update",
+        "patch",
+        "delete"
+      ],
+      "resources": [
+        "clusterrolebindings",
+        "rolebindings"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "wildcard_role",
+      "title": "Role allows every verb, resource or API group (*)",
+      "score": 6,
+      "mitre": "T1098",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "clusterroles",
+        "roles"
+      ],
+      "body_regex": "\\x22(?:verbs|resources|apiGroups)\\x22\\s*:\\s*\\[[^\\]]*\\x22\\*\\x22",
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "aws_auth_changed",
+      "title": "EKS aws-auth ConfigMap changed (IAM to Kubernetes mapping)",
+      "score": 8,
+      "mitre": "T1098",
+      "verbs": [
+        "create",
+        "update",
+        "patch",
+        "delete"
+      ],
+      "resources": [
+        "configmaps"
+      ],
+      "namespaces": [
+        "kube-system"
+      ],
+      "name_regex": "^aws-auth\\z",
+      "outcome": "success"
+    },
+    {
+      "id": "anonymous_allowed",
+      "title": "Anonymous request allowed",
+      "score": 8,
+      "mitre": "T1078.001",
+      "user_types": [
+        "anonymous"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "anonymous_denied",
+      "title": "Anonymous request denied (probing)",
+      "score": 2,
+      "mitre": "T1046",
+      "user_types": [
+        "anonymous"
+      ],
+      "outcome": "denied"
+    },
+    {
+      "id": "token_requested",
+      "title": "Service account token requested by a person",
+      "score": 5,
+      "mitre": "T1528",
+      "verbs": [
+        "create"
+      ],
+      "resources": [
+        "serviceaccounts"
+      ],
+      "subresources": [
+        "token"
+      ],
+      "user_types": [
+        "human"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "csr_approved",
+      "title": "Certificate signing request approved by a non-system user",
+      "score": 6,
+      "mitre": "T1649",
+      "verbs": [
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "certificatesigningrequests"
+      ],
+      "subresources": [
+        "approval"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "admission_webhook_changed",
+      "title": "Admission webhook created, changed or deleted",
+      "score": 6,
+      "mitre": "T1562.001",
+      "verbs": [
+        "create",
+        "update",
+        "patch",
+        "delete"
+      ],
+      "resources": [
+        "mutatingwebhookconfigurations",
+        "validatingwebhookconfigurations"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "events_deleted",
+      "title": "Kubernetes events deleted",
+      "score": 6,
+      "mitre": "T1070",
+      "verbs": [
+        "delete",
+        "deletecollection"
+      ],
+      "resources": [
+        "events"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "impersonation",
+      "title": "Request impersonates another user",
+      "score": 4,
+      "mitre": "T1134",
+      "impersonation": true,
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    },
+    {
+      "id": "kube_system_workload_by_person",
+      "title": "Workload created in kube-system by a person",
+      "score": 4,
+      "mitre": "T1610",
+      "verbs": [
+        "create"
+      ],
+      "resources": [
+        "pods",
+        "deployments",
+        "daemonsets",
+        "statefulsets",
+        "replicasets",
+        "jobs",
+        "cronjobs"
+      ],
+      "namespaces": [
+        "kube-system"
+      ],
+      "user_types": [
+        "human"
+      ],
+      "outcome": "success",
+      "no_subresource": true
+    },
+    {
+      "id": "daemonset_created_by_person",
+      "title": "DaemonSet (runs on every node) created by a person",
+      "score": 3,
+      "mitre": "T1610",
+      "verbs": [
+        "create"
+      ],
+      "resources": [
+        "daemonsets"
+      ],
+      "user_types": [
+        "human"
+      ],
+      "outcome": "success",
+      "no_subresource": true
+    },
+    {
+      "id": "cronjob_created",
+      "title": "CronJob created",
+      "score": 3,
+      "mitre": "T1053.007",
+      "verbs": [
+        "create"
+      ],
+      "resources": [
+        "cronjobs"
+      ],
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success",
+      "no_subresource": true
+    },
+    {
+      "id": "service_exposed",
+      "title": "Service exposed outside the cluster (NodePort or LoadBalancer)",
+      "score": 3,
+      "mitre": "T1133",
+      "verbs": [
+        "create",
+        "update",
+        "patch"
+      ],
+      "resources": [
+        "services"
+      ],
+      "body_regex": "\\x22type\\x22\\s*:\\s*\\x22(?:NodePort|LoadBalancer)\\x22",
+      "not_user_types": [
+        "system"
+      ],
+      "outcome": "success"
+    }
+  ],
+  "behaviour_rules": [
+    {
+      "id": "denied_burst",
+      "title": "Many denied requests (permission probing)",
+      "score": "4-6",
+      "mitre": "T1613",
+      "condition": "k8sai_denied_min (20) or more 401/403 responses for one user and source within k8sai_burst_window (10m); 6 when 5 or more resource types were tried"
+    },
+    {
+      "id": "secret_sweep",
+      "title": "Many different secrets read in a short time",
+      "score": "6-8",
+      "mitre": "T1552.007",
+      "condition": "k8sai_secret_sweep_min (10) or more different secrets read by one non-system user within k8sai_burst_window (10m); 8 at 25 or more"
+    }
+  ]
+}

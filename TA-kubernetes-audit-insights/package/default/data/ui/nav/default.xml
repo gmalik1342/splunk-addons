@@ -1,0 +1,14 @@
+<nav search_view="search" color="#326CE5">
+  <view name="k8sai_overview" default="true" />
+  <view name="k8sai_detections" />
+  <collection label="Investigate">
+    <view name="k8sai_activity" />
+    <view name="k8sai_object" />
+    <view name="k8sai_access" />
+    <view name="k8sai_rbac" />
+    <view name="k8sai_workloads" />
+  </collection>
+  <view name="k8sai_rules" />
+  <view name="k8sai_setup" />
+  <view name="search" />
+</nav>

@@ -21,6 +21,7 @@ Documentation for Gaurav Malik's Splunk technology add-ons (TAs). Source code, b
 | [Search Efficiency Advisor](Search-Efficiency-Advisor.md) | 1.0.0 | App: costly searches ranked by run time, with SPL findings and fixes | n/a | 9.0+ |
 | [Secrets Hygiene Scanner](Secrets-Hygiene-Scanner.md) | 1.0.0 | App: exposed credentials in Splunk itself and in indexed data, masked | n/a | 9.0+ |
 | [Behavioural Hunting Toolkit](Behavioural-Hunting-Toolkit.md) | 1.0.0 | App: behaviour-based hunts on CIM data, scored and ranked into hunting leads | n/a | 9.0+ |
+| [Audit Insights Add-on for Kubernetes](Audit-Insights-Kubernetes.md) | 1.0.0 | Kubernetes audit logs from every platform, CIM-mapped, with detections | n/a | 9.0+ |
 
 All add-ons support Splunk Cloud Platform.
 

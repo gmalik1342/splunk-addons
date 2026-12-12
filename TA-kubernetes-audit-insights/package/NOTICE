@@ -1,0 +1,12 @@
+Audit Insights Add-on for Kubernetes
+Copyright 2026 Gaurav Malik
+
+Licensed under the Apache License, Version 2.0 (see LICENSES/LICENSE.txt).
+
+This is an independent community add-on. It is not affiliated with, developed,
+endorsed or supported by Splunk LLC, Cisco Systems, Inc., The Linux Foundation,
+Amazon Web Services, Microsoft or Google. Kubernetes is a registered trademark of
+The Linux Foundation. Splunk is a trademark of Splunk LLC. Amazon EKS, Azure
+Kubernetes Service and Google Kubernetes Engine are trademarks of their owners;
+MITRE ATT&CK is a trademark of The MITRE Corporation. They are named only to
+describe the data this add-on reads.

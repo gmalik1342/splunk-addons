@@ -21,6 +21,7 @@ project with its own tests and `build.sh`.
 | Search Efficiency Advisor | [`search_efficiency_advisor`](search_efficiency_advisor) | 1.0.0 | App: finds costly searches (SPL patterns + run time + schedule health) and explains how to fix them | n/a |
 | Secrets Hygiene Scanner | [`secrets_hygiene_scanner`](secrets_hygiene_scanner) | 1.0.0 | App: finds credentials in search history, knowledge objects, lookups, stored-secret access and indexed data; all findings masked | n/a |
 | Behavioural Hunting Toolkit | [`behavioural_hunting_toolkit`](behavioural_hunting_toolkit) | 1.0.0 | App: behaviour-based hunts on CIM data (brute force/spray, beaconing, scored processes, look-alike binaries) ranked into hunting leads | n/a |
+| Audit Insights Add-on for Kubernetes | [`TA-kubernetes-audit-insights`](TA-kubernetes-audit-insights) | 1.0.0 | Kubernetes audit logs from self-managed, EKS, AKS and GKE: one schema, CIM Change/Data Access, dashboards, 27 scored detections | n/a |
 
 ## Documentation
 

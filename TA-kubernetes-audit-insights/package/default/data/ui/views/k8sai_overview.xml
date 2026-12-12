@@ -1,0 +1,139 @@
+<form version="1.1" theme="light">
+  <label>Overview</label>
+  <description>Kubernetes API activity across every cluster that sends audit logs: self-managed, Amazon EKS, Azure AKS and Google GKE.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns" depends="$never_shown$">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user" depends="$never_shown$">
+      <label>User</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>API requests</title>
+      <single>
+        <search>
+          <query><![CDATA[`k8sai_events` | `k8sai_filter($cluster$, $ns$, $user$)` | stats count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Clusters</title>
+      <single>
+        <search>
+          <query><![CDATA[`k8sai_events` | `k8sai_filter($cluster$, $ns$, $user$)` | stats dc(k8s_cluster)]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>People</title>
+      <single>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_user_type="human" | `k8sai_filter($cluster$, $ns$, $user$)` | stats dc(user)]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Changes</title>
+      <single>
+        <search>
+          <query><![CDATA[`k8sai_changes` | `k8sai_filter($cluster$, $ns$, $user$)` | stats count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Denied requests</title>
+      <single>
+        <search>
+          <query><![CDATA[`k8sai_events` (k8s_code=401 OR k8s_code=403) | `k8sai_filter($cluster$, $ns$, $user$)` | stats count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0xf8be34"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Clusters</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` | `k8sai_filter($cluster$, $ns$, $user$)` | stats count AS requests count(eval(status=="failure")) AS failed count(eval(in(verb, "create", "update", "patch", "delete", "deletecollection"))) AS changes dc(user) AS users max(_time) AS last_seen BY k8s_platform k8s_cluster | eval failed_pct=round(100*failed/requests, 1), last_seen=strftime(last_seen, "%F %T") | table k8s_platform k8s_cluster requests changes failed failed_pct users last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Highest-scoring users (see Detections)</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_all_findings` | `k8sai_filter($cluster$, $ns$, $user$)` | `k8sai_rank` | eval last_seen=strftime(last_seen, "%F %T") | head 10 | table k8s_cluster user k8s_user_type lead_score detections findings events last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <format type="color" field="lead_score">
+          <colorPalette type="list">[#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">9,15</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Changes over time</title>
+      <chart>
+        <search>
+          <query><![CDATA[`k8sai_changes` | `k8sai_filter($cluster$, $ns$, $user$)` | timechart count BY verb]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>People making the most changes</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_user_type="human" | `k8sai_filter($cluster$, $ns$, $user$)` | stats count AS changes dc(object_path) AS objects values(k8s_resource) AS resources BY k8s_cluster user | sort 0 - changes | head 10 | eval resources=mvindex(resources, 0, 4)]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

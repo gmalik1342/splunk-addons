@@ -28,6 +28,7 @@ jobs:
           - search_efficiency_advisor
           - secrets_hygiene_scanner
           - behavioural_hunting_toolkit
+          - TA-kubernetes-audit-insights
     defaults:
       run:
         working-directory: ${{ matrix.addon }}

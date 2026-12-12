@@ -1,0 +1,79 @@
+<form version="1.1" theme="light">
+  <label>Detections</label>
+  <description>Every completed API request is scored against 25 rules (exec into pods, secret access, privileged workloads, RBAC escalation, anonymous access and more), plus two behaviour detections (denied-request bursts and secret sweeps). Scores add up per user, so several different detections outrank one noisy rule.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns" depends="$never_shown$">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user">
+      <label>User</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Users ranked by total score</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_all_findings` | `k8sai_filter($cluster$, $ns$, $user$)` | `k8sai_rank` | eval last_seen=strftime(last_seen, "%F %T") | table k8s_cluster user k8s_user_type lead_score detections findings events src last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <format type="color" field="lead_score">
+          <colorPalette type="list">[#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">9,15</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Findings</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_all_findings` | `k8sai_filter($cluster$, $ns$, $user$)` | eval first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T"), objects=mvindex(objects, 0, 9) | sort 0 - score - count | table score k8sai_title k8s_cluster user k8s_user_type count objects src k8sai_mitre first_seen last_seen | rename k8sai_title AS detection k8sai_mitre AS mitre]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Findings by detection</title>
+      <chart>
+        <search>
+          <query><![CDATA[`k8sai_detections` | `k8sai_filter($cluster$, $ns$, $user$)` | stats count BY k8sai_title | sort 0 - count | rename k8sai_title AS detection]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Tuning.</b> Allowlist a detection for a cluster, user or namespace in the <code>k8sai_allowlist</code> lookup (see <a href="k8sai_rules">Rules and Tuning</a>). To rank these with your other hunts, enable the scheduled search <i>Kubernetes Audit Insights - Findings to Hunting Leads</i> and open Hunting Leads in the Behavioural Hunting Toolkit.</p>
+      </html>
+    </panel>
+  </row>
+</form>

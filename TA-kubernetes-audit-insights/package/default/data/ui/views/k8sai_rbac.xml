@@ -1,0 +1,54 @@
+<form version="1.1" theme="light">
+  <label>RBAC and Identity</label>
+  <description>Changes to who can do what: roles, role bindings, cluster-admin grants, the EKS aws-auth ConfigMap, admission webhooks, certificate approvals and token requests.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns" depends="$never_shown$">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user">
+      <label>User</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Role and binding changes</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_resource IN ("roles", "clusterroles", "rolebindings", "clusterrolebindings") | `k8sai_filter($cluster$, $ns$, $user$)` | eval time=strftime(_time, "%F %T") | sort 0 - _time | table time k8s_cluster user k8s_user_type verb object_path status src]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Identity and control changes</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_detections` k8sai_hits IN ("cluster_admin_granted", "wildcard_role", "aws_auth_changed", "admission_webhook_changed", "csr_approved", "token_requested", "impersonation") | `k8sai_filter($cluster$, $ns$, $user$)` | eval time=strftime(_time, "%F %T") | sort 0 - _time | table time k8sai_title k8s_cluster user verb object_path src | rename k8sai_title AS detection]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</form>
