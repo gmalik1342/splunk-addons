@@ -1,0 +1,77 @@
+<form version="1.1" theme="light">
+  <label>Who Changed What</label>
+  <description>Every create, update, patch and delete, with who made it, from where and whether it worked.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user">
+      <label>User</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="resource">
+      <label>Resource (pods, secrets, deployments...)</label>
+      <default>*</default>
+    </input>
+    <input type="dropdown" token="who">
+      <label>Made by</label>
+      <choice value="*">Anyone</choice>
+      <choice value="human">People</choice>
+      <choice value="service_account">Service accounts</choice>
+      <choice value="system">Kubernetes components</choice>
+      <default>human</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Changes, newest first</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_resource="$resource$" k8s_user_type="$who$" | `k8sai_filter($cluster$, $ns$, $user$)` | eval time=strftime(_time, "%F %T") | sort 0 - _time | table time k8s_cluster user verb object_path status k8s_code src http_user_agent]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">25</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Changes by resource</title>
+      <chart>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_resource="$resource$" k8s_user_type="$who$" | `k8sai_filter($cluster$, $ns$, $user$)` | timechart count BY k8s_resource limit=10]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Most-changed objects</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_resource="$resource$" k8s_user_type="$who$" | `k8sai_filter($cluster$, $ns$, $user$)` | stats count dc(user) AS users values(verb) AS verbs max(_time) AS last BY k8s_cluster object_path | eval last=strftime(last, "%F %T") | sort 0 - count | head 20]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

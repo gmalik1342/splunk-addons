@@ -1,0 +1,47 @@
+<dashboard version="1.1" theme="light">
+  <label>Rules and Tuning</label>
+  <description>What each detection looks for, the thresholds in use and the allowlist.</description>
+  <row>
+    <panel>
+      <title>Detections</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup k8sai_rules | table id title score mitre condition]]></query>
+        </search>
+        <option name="count">30</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Indexes and thresholds</title>
+      <table>
+        <search>
+          <query><![CDATA[| rest /servicesNS/-/TA-kubernetes-audit-insights/admin/macros splunk_server=local count=0 | search eai:acl.app="TA-kubernetes-audit-insights" title IN ("k8sai_index", "k8sai_burst_window", "k8sai_denied_min", "k8sai_secret_sweep_min", "k8sai_collect_leads") | table title definition description]]></query>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Allowlist (k8sai_allowlist)</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup k8sai_allowlist]]></query>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Allowlisting.</b> Columns rule_id, cluster, user and namespace accept * wildcards; use - for "no namespace". Keep entries narrow and give a reason. For example, to allow a GitOps controller to change role bindings in one cluster:</p>
+        <pre>| inputlookup k8sai_allowlist | append [| makeresults | eval rule_id="rbac_binding_changed", cluster="eks-prod", user="system:serviceaccount:argocd:*", namespace="*", reason="Argo CD syncs RBAC"] | fields rule_id cluster user namespace reason | outputlookup k8sai_allowlist</pre>
+        <p>Change thresholds and the index in Settings &gt; Advanced search &gt; Search macros (app: Audit Insights Add-on for Kubernetes).</p>
+      </html>
+    </panel>
+  </row>
+</dashboard>

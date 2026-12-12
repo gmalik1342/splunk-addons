@@ -1,0 +1,82 @@
+<form version="1.1" theme="light">
+  <label>Access</label>
+  <description>Secret reads, shells and port forwards into pods, and requests that were denied or made without credentials.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user">
+      <label>User</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Secrets read (people and service accounts)</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_resource="secrets" verb IN ("get", "list", "watch") k8s_user_type!="system" status="success" | `k8sai_filter($cluster$, $ns$, $user$)` | stats count dc(object_path) AS secrets values(object_path) AS objects values(src) AS src max(_time) AS last BY k8s_cluster user k8s_user_type | eval objects=mvindex(objects, 0, 9), last=strftime(last, "%F %T") | sort 0 - secrets]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Exec, attach and port forward sessions</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_resource="pods" k8s_subresource IN ("exec", "attach", "portforward") | `k8sai_filter($cluster$, $ns$, $user$)` | eval time=strftime(_time, "%F %T"), command=urldecode(replace(mvjoin(mvfilter(match(split(replace(request_uri, "^[^?]*\?", ""), "&"), "^command=")), " "), "command=", "")) | sort 0 - _time | table time k8s_cluster user k8s_subresource object_path command status src http_user_agent]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Denied requests</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` (k8s_code=401 OR k8s_code=403) | `k8sai_filter($cluster$, $ns$, $user$)` | stats count dc(object_path) AS objects values(k8s_resource) AS resources values(verb) AS verbs max(_time) AS last BY k8s_cluster user k8s_user_type src | eval resources=mvindex(resources, 0, 9), last=strftime(last, "%F %T") | sort 0 - count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Anonymous requests</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_user_type="anonymous" | `k8sai_filter($cluster$, $ns$, $user$)` | stats count BY k8s_cluster src request_uri k8s_code | sort 0 - count]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

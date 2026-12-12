@@ -1,0 +1,54 @@
+<form version="1.1" theme="light">
+  <label>Risky Workloads</label>
+  <description>Pods and controllers that break out of container isolation: privileged containers, the node's network or PID namespace, hostPath mounts, and workloads created by hand in kube-system. Needs request bodies in the audit log (level Request or RequestResponse for pods and workloads).</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user">
+      <label>User</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Risky workload specs</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_detections` k8sai_hits IN ("privileged_container", "host_namespaces", "host_path_mount", "sensitive_host_path", "kube_system_workload_by_person", "daemonset_created_by_person", "cronjob_created", "service_exposed") | `k8sai_filter($cluster$, $ns$, $user$)` | stats values(k8sai_title) AS findings sum(k8sai_rule_score) AS score max(_time) AS last BY k8s_cluster user verb object_path | eval last=strftime(last, "%F %T") | sort 0 - score]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Workload changes by namespace</title>
+      <chart>
+        <search>
+          <query><![CDATA[`k8sai_changes` k8s_resource IN ("pods", "deployments", "daemonsets", "statefulsets", "replicasets", "jobs", "cronjobs") k8s_user_type!="system" | `k8sai_filter($cluster$, $ns$, $user$)` | timechart count BY k8s_namespace limit=10]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+  </row>
+</form>

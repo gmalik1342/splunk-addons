@@ -1,0 +1,61 @@
+<form version="1.1" theme="light">
+  <label>Object Timeline</label>
+  <description>Everything that happened to one Kubernetes object: who read it, changed it, exec-ed into it or deleted it.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="cluster">
+      <label>Cluster</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="ns">
+      <label>Namespace</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="user" depends="$never_shown$">
+      <label>User</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="name">
+      <label>Object name</label>
+      <default>*</default>
+    </input>
+    <input type="text" token="resource">
+      <label>Resource</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Timeline</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_name="$name$" k8s_resource="$resource$" | `k8sai_filter($cluster$, $ns$, $user$)` | eval time=strftime(_time, "%F %T") | sort 0 _time | table time k8s_cluster user k8s_user_type verb k8s_subresource object_path status k8s_code src http_user_agent]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">50</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Requests over time</title>
+      <chart>
+        <search>
+          <query><![CDATA[`k8sai_events` k8s_name="$name$" k8s_resource="$resource$" | `k8sai_filter($cluster$, $ns$, $user$)` | timechart count BY verb]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+  </row>
+</form>

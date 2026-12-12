@@ -1,0 +1,66 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Audit Insights Add-on for Kubernetes",
+        "id": {
+            "group": null,
+            "name": "TA-kubernetes-audit-insights",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Kubernetes API server audit logs from self-managed clusters, Amazon EKS, Azure AKS and Google GKE, normalised to one set of fields, mapped to the CIM (Change, Data Access), with dashboards and 27 scored detections for exec into pods, secret access, privileged workloads, RBAC escalation and anonymous access.",
+        "classification": {
+            "intendedAudience": "IT Professionals",
+            "categories": [
+                "Security, Fraud & Compliance",
+                "IT Operations"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": {
+            "Change": ">=4.0.0",
+            "Data Access": ">=4.0.0"
+        },
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads",
+        "_indexers",
+        "_forwarders"
+    ]
+}

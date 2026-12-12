@@ -1,0 +1,61 @@
+<dashboard version="1.1" theme="light">
+  <label>Setup and Data</label>
+  <description>Which clusters are sending audit logs, and how to connect each platform.</description>
+  <row>
+    <panel>
+      <title>Audit data by platform and cluster (last 24 hours)</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_audit` | stats count count(eval(in(k8s_stage, "ResponseComplete", "Panic"))) AS completed dc(user) AS users max(_time) AS last_event BY sourcetype k8s_platform k8s_cluster | eval last_event=strftime(last_event, "%F %T") | sort 0 k8s_platform k8s_cluster]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Kubernetes audit events still in the collecting add-on's sourcetype (should be empty)</title>
+      <table>
+        <search>
+          <query><![CDATA[`k8sai_index` (sourcetype="aws:cloudwatchlogs*" OR sourcetype="aws:firehose*" OR sourcetype="mscs:azure:eventhub" OR sourcetype="google:gcp:pubsub:*") ("audit.k8s.io/v1" OR "kube-audit" OR "io.k8s.") | stats count BY index sourcetype | eval fix="Install this add-on where these events are parsed (heavy forwarder, IDM or indexers); events already indexed stay as they are"]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h3>Connecting each platform</h3>
+        <p>Install this add-on on the search heads <b>and</b> where the data is parsed: heavy forwarders or inputs data manager running the AWS, Microsoft Cloud Services or Google Cloud inputs, and the indexers. On Splunk Cloud it is installed everywhere. Then set <code>k8sai_index</code> to the indexes that hold the data.</p>
+        <table class="table table-striped">
+          <tr><th>Platform</th><th>Turn on</th><th>Collect with</th><th>Becomes</th></tr>
+          <tr><td>Self-managed (kubeadm, OpenShift, Rancher, k3s, on-premises)</td><td>API server <code>--audit-policy-file</code> and <code>--audit-log-path</code></td><td>Splunk OpenTelemetry Collector, universal forwarder or HEC, with sourcetype <code>kube:apiserver:audit</code></td><td>kube:apiserver:audit</td></tr>
+          <tr><td>Amazon EKS</td><td>Control plane logging, log type <i>audit</i> (stream kube-apiserver-audit-*)</td><td>Splunk Add-on for AWS CloudWatch Logs input, or Firehose to HEC with CloudWatch message extraction</td><td>kube:apiserver:audit</td></tr>
+          <tr><td>Azure AKS</td><td>Diagnostic setting, category <i>kube-audit-admin</i> (or <i>kube-audit</i> to include reads), to an Event Hub</td><td>Splunk Add-on for Microsoft Cloud Services 4.3.3 or later (one event per record)</td><td>kube:apiserver:audit (source azure:aks:&lt;cluster&gt;)</td></tr>
+          <tr><td>Google GKE</td><td>Admin Activity audit logs are always on; turn on Data Access logs to include reads. Log sink for <code>protoPayload.serviceName="k8s.io"</code> to Pub/Sub</td><td>Splunk Add-on for Google Cloud Platform Pub/Sub input, or the Pub/Sub to Splunk Dataflow template</td><td>kube:apiserver:audit:gke</td></tr>
+        </table>
+        <p><b>Request bodies.</b> The Risky Workloads detections read the request body. Self-managed clusters need audit level <i>Request</i> or <i>RequestResponse</i> for pods, workload controllers and RBAC objects. EKS and AKS already log request bodies for these writes.</p>
+        <p><b>Splunk Security Content.</b> The Kubernetes detections in Splunk Security Content (ESCU) read the raw audit fields through their <code>kube_audit</code> macro. Set that macro to <code>sourcetype="kube:apiserver:audit"</code> and they work on self-managed, EKS and AKS clusters alike.</p>
+        <p><b>CIM.</b> Changes are mapped to the Change data model and secret reads to Data Access.</p>
+      </html>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Scheduled searches (disabled at install)</title>
+      <table>
+        <search>
+          <query><![CDATA[| rest /servicesNS/-/TA-kubernetes-audit-insights/saved/searches splunk_server=local count=0 | search eai:acl.app="TA-kubernetes-audit-insights" | eval status=if(disabled=1, "Disabled", "Enabled") | table title status cron_schedule description]]></query>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>
