@@ -22,6 +22,7 @@ Documentation for Gaurav Malik's Splunk technology add-ons (TAs). Source code, b
 | [Secrets Hygiene Scanner](Secrets-Hygiene-Scanner.md) | 1.0.0 | App: exposed credentials in Splunk itself and in indexed data, masked | n/a | 9.0+ |
 | [Behavioural Hunting Toolkit](Behavioural-Hunting-Toolkit.md) | 1.0.0 | App: behaviour-based hunts on CIM data, scored and ranked into hunting leads | n/a | 9.0+ |
 | [Audit Insights Add-on for Kubernetes](Audit-Insights-Kubernetes.md) | 1.0.0 | Kubernetes audit logs from every platform, CIM-mapped, with detections | n/a | 9.0+ |
+| [Anonymous Login Insights Add-on for Spur](Anonymous-Login-Insights-Spur.md) | 1.0.0 | Spur feed matched to your login and change IPs, with detections | Authentication, Change | 9.0+ |
 
 All add-ons support Splunk Cloud Platform.
 

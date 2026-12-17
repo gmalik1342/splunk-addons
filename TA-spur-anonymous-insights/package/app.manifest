@@ -1,0 +1,63 @@
+{
+    "schemaVersion": "2.0.0",
+    "info": {
+        "title": "Anonymous Login Insights Add-on for Spur",
+        "id": {
+            "group": null,
+            "name": "TA-spur-anonymous-insights",
+            "version": "1.0.0"
+        },
+        "author": [
+            {
+                "name": "Gaurav Malik",
+                "email": null,
+                "company": null
+            }
+        ],
+        "releaseDate": null,
+        "description": "Matches your Spur data feed against the IP addresses seen in your logins and changes, keeps only the matches in a KV Store lookup (no feed indexing, almost no licence), and flags logins, password sprays and changes made through VPNs, proxies, residential proxies and Tor.",
+        "classification": {
+            "intendedAudience": "IT Professionals",
+            "categories": [
+                "Security, Fraud & Compliance"
+            ],
+            "developmentStatus": "Production/Stable"
+        },
+        "commonInformationModels": {
+            "Authentication": ">=4.0.0",
+            "Change": ">=4.0.0"
+        },
+        "license": {
+            "name": "Apache License 2.0",
+            "text": "LICENSES/LICENSE.txt",
+            "uri": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "privacyPolicy": {
+            "name": null,
+            "text": null,
+            "uri": null
+        },
+        "releaseNotes": {
+            "name": "Release Notes",
+            "text": "README.txt",
+            "uri": null
+        }
+    },
+    "dependencies": {},
+    "tasks": [],
+    "inputGroups": {},
+    "incompatibleApps": {},
+    "platformRequirements": {
+        "splunk": {
+            "Enterprise": "*"
+        }
+    },
+    "supportedDeployments": [
+        "_standalone",
+        "_distributed",
+        "_search_head_clustering"
+    ],
+    "targetWorkloads": [
+        "_search_heads"
+    ]
+}

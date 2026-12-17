@@ -29,6 +29,7 @@ jobs:
           - secrets_hygiene_scanner
           - behavioural_hunting_toolkit
           - TA-kubernetes-audit-insights
+          - TA-spur-anonymous-insights
     defaults:
       run:
         working-directory: ${{ matrix.addon }}
