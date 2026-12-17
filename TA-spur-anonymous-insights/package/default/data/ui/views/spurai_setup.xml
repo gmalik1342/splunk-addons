@@ -1,0 +1,71 @@
+<dashboard version="1.1" theme="light">
+  <label>Setup and Status</label>
+  <description>Is the watchlist filling, is the feed being matched, and what to configure.</description>
+  <row>
+    <panel>
+      <title>Watchlist</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup spurai_watchlist | stats count AS ips max(last_seen) AS newest min(first_added) AS oldest_added BY source | eval newest=strftime(newest, "%F %T"), oldest_added=strftime(oldest_added, "%F %T")]]></query>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Feed matches</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup spurai_ip_context | stats count AS ips max(feed_date) AS feed_date max(last_seen) AS last_matched BY feed | eval last_matched=strftime(last_matched, "%F %T")]]></query>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Feed runs (last 7 days)</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_index` sourcetype="spurai:run" | sort 0 - _time | eval time=strftime(_time, "%F %T") | table time input feed mode status location watchlist_size lines matched_ips new_ips deleted bad_lines duration_s]]></query>
+          <earliest>-7d@d</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Input errors (last 24 hours)</title>
+      <table>
+        <search>
+          <query><![CDATA[index=_internal (source=*ta_spur_anonymous_insights* OR source=*TA-spur-anonymous-insights*) (log_level=ERROR OR log_level=WARNING) | eval time=strftime(_time, "%F %T") | table time source log_level _raw | head 50]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">5</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <h3>Getting started</h3>
+        <ol>
+          <li>Install on the <b>search head</b> (the KV Store lookups, the input and the searches all run there). In a search head cluster, install on the cluster and run the input on one member.</li>
+          <li><b>Configuration &gt; Accounts</b>: add a Spur API token with permission for your data feed. A token with only Context API access cannot read feeds.</li>
+          <li><b>Inputs</b>: add a Spur Feed Match input for each feed you subscribe to (Anonymous or Anonymous +Residential, plus its IPv6 feed; add the Realtime feed with a 300-second interval if you have it). Pick a small index for run summaries and matched-IP events, and set the <code>spurai_index</code> macro to it.</li>
+          <li>The <i>Spur - Build watchlist</i> search runs hourly and collects the public source IPs of logins and changes from the CIM Authentication and Change data models. Extend <code>spurai_watch_sources</code> to add more (inbound VPN, WAF).</li>
+          <li>Enable the alert searches you want in Settings &gt; Searches, reports, and alerts.</li>
+        </ol>
+        <p><b>Why this design.</b> Spur feeds hold millions of IPs a day. This add-on downloads each release, never writes it to disk or to an index, and keeps only the IPs that appear in your own data, so the lookup stays small and licence use is close to zero. IPs that first appear after a release was processed are checked against that release on the next interval.</p>
+        <p>Not affiliated with Spur Intelligence Corp. Needs your own Spur data feed subscription.</p>
+      </html>
+    </panel>
+  </row>
+</dashboard>

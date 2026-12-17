@@ -1,0 +1,120 @@
+<form version="1.1" theme="light">
+  <label>Overview</label>
+  <description>Logins and changes from VPNs, proxies, residential proxies and Tor, found by matching your Spur data feed against the IP addresses in your own logs.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Watched IPs (seen in your logins and changes)</title>
+      <single>
+        <search>
+          <query><![CDATA[| inputlookup spurai_watchlist | stats count]]></query>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Watched IPs found in the Spur feed</title>
+      <single>
+        <search>
+          <query><![CDATA[| inputlookup spurai_ip_context | stats count]]></query>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Users who logged in anonymously</title>
+      <single>
+        <search>
+          <query><![CDATA[`spurai_logins` | stats dc(user)]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Anonymised logins</title>
+      <single>
+        <search>
+          <query><![CDATA[`spurai_logins` | stats sum(count)]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Highest-scoring users and source IPs (see Detections)</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_findings` | `spurai_rank` | eval last_seen=strftime(last_seen, "%F %T") | head 10 | table entity_type entity lead_score detections findings events src last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <format type="color" field="lead_score">
+          <colorPalette type="list">[#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">7,13</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Anonymised logins by category</title>
+      <chart>
+        <search>
+          <query><![CDATA[`spurai_logins` | mvexpand spur_category | stats sum(count) AS logins BY spur_category | sort 0 - logins]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Anonymised logins by service</title>
+      <chart>
+        <search>
+          <query><![CDATA[`spurai_logins` | mvexpand spur_operator | stats sum(count) AS logins BY spur_operator | sort 0 - logins | head 15]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Matched IPs by category (current lookup)</title>
+      <table>
+        <search>
+          <query><![CDATA[| inputlookup spurai_ip_context | mvexpand category | stats count AS ips dc(feed) AS feeds BY category | sort 0 - ips]]></query>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Latest feed runs</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_index` sourcetype="spurai:run" | sort 0 - _time | head 10 | eval time=strftime(_time, "%F %T") | table time feed mode status location watchlist_size lines matched_ips new_ips deleted duration_s]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>

@@ -1,0 +1,68 @@
+<form version="1.1" theme="light">
+  <label>Detections</label>
+  <description>Logins, password sprays, account sharing and changes through anonymising services. Scores add up per user or source IP, so several different detections outrank one.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Ranked</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_findings` | `spurai_rank` | eval last_seen=strftime(last_seen, "%F %T") | table entity_type entity lead_score detections findings events src last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+        <format type="color" field="lead_score">
+          <colorPalette type="list">[#F8BE34,#F1813F,#DC4E41]</colorPalette>
+          <scale type="threshold">7,13</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Findings</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_findings` | eval first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T"), src=mvindex(src, 0, 4) | sort 0 - score - count | table score detection entity_type entity reason count first_seen last_seen]]></query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>First anonymised login in 30 days (last 24 hours; ignores the time picker)</title>
+      <table>
+        <search>
+          <query><![CDATA[`spurai_first_login_findings` | eval first_seen=strftime(first_seen, "%F %T"), last_seen=strftime(last_seen, "%F %T") | table user score reason first_seen last_seen]]></query>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <html>
+        <p><b>Detections.</b> Login through an anonymising service (residential proxy or Tor 8, other proxy 6, VPN 5, other 4). Password spray (failures on <code>spurai_attack_min_accounts</code> or more accounts) and brute force (<code>spurai_attack_min_failures</code> or more failures) from an anonymising IP: 7. Account used from <code>spurai_many_min_ips</code> or more anonymising IPs or two or more services: 6. Change made from an anonymising IP: 7. First anonymised login in 30 days: 5.</p>
+        <p>Corporate VPNs and zero-trust gateways can appear in the feed as non-anonymous tunnels; check <code>spur_anonymous</code> before acting. To rank these with your other hunts, enable <i>Spur - Findings to Hunting Leads</i> and open Hunting Leads in the Behavioural Hunting Toolkit.</p>
+      </html>
+    </panel>
+  </row>
+</form>

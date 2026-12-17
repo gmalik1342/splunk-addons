@@ -1,0 +1,12 @@
+<nav search_view="search" color="#2A3F54">
+  <view name="spurai_overview" default="true" />
+  <view name="spurai_detections" />
+  <view name="spurai_logins" />
+  <view name="spurai_ip" />
+  <collection label="Setup">
+    <view name="inputs" />
+    <view name="configuration" />
+    <view name="spurai_setup" />
+  </collection>
+  <view name="search" />
+</nav>
